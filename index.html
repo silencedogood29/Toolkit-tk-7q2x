@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Number Properties</title>
+<style>
+/* ===== Theme tokens (dark, brown/gold) ===== */
+:root{
+  --bg:#15120e; --panel:#1f1a14; --panel2:#2a231a; --line:#3a3023;
+  --text:#ece4d6; --muted:#a39682; --gold:#d9a441; --gold-d:#a8742a; --brown:#6b4423;
+  --good:#e8c778; --radius:14px;
+}
+*{box-sizing:border-box}
+:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html,body{margin:0;background:var(--bg);color:var(--text);
+  font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+
+/* ===== Fixed top bar with the number input ===== */
+.top{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--line);
+  padding:10px 16px;display:flex;gap:12px;align-items:flex-end}
+.top label{display:block;font-size:.85rem;color:var(--muted);margin-bottom:4px}
+.numwrap{flex:1;min-width:0}
+#num,.dateinp{width:100%;font-size:1.9rem;padding:10px 16px;border-radius:var(--radius);
+  background:var(--panel);color:var(--good);border:2px solid var(--gold-d);
+  font-variant-numeric:tabular-nums}
+#num::placeholder{color:#6c604f}
+.dateinp{color-scheme:dark;min-height:3.4rem;min-width:0}
+.dlabel{display:block;font-size:.85rem;color:var(--muted);margin-bottom:4px}
+.dres{margin-top:14px}
+.dwrap{position:relative}
+.nbd-h td{border-top:2px solid var(--gold-d);color:var(--gold)}
+.dbadge{position:absolute;right:46px;top:50%;transform:translateY(-50%);font-size:.85rem;color:var(--muted);pointer-events:none;white-space:nowrap;font-variant-numeric:tabular-nums}
+/* Tools sit 2mm apart (about a #2 pencil lead); last one has no trailing gap */
+#npres .card:last-child{margin-bottom:2mm}
+.card.tool{margin-bottom:2mm}
+.card.tool:last-child{margin-bottom:0}
+.gem-input{width:100%;min-width:0;font-size:1.1rem;padding:8px 12px;border-radius:var(--radius);background:var(--panel);color:var(--good);border:2px solid var(--gold-d)}
+.gem-input::placeholder{color:#6c604f}
+.gem-rows{margin-top:6px}
+.gem-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:4px 0;border-top:1px solid var(--line)}
+.gem-row:first-child{border-top:0}
+.gem-name{font-size:.88rem;line-height:1.25}
+.gem-val{font-size:1.15rem;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+.gem-val b{color:var(--gold)}
+.gem-val i{font-style:normal;color:var(--muted)}
+.stepper{display:flex;gap:6px;margin-top:8px}
+.stp-g{flex:1;min-width:0;display:flex;align-items:center;justify-content:space-between;background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:2px}
+.stp-g span{font-size:.72rem;color:var(--muted);min-width:0;overflow:hidden;white-space:nowrap}
+.stp{width:24px;height:26px;flex:none;border-radius:999px;border:1px solid var(--gold);background:linear-gradient(180deg,var(--gold-d),var(--brown));color:#fff3d6;font-size:.85rem;font-weight:700;padding:0;line-height:1}
+.stp:active{filter:brightness(1.3)}
+.btn{background:linear-gradient(180deg,var(--gold-d),var(--brown));color:#fff3d6;
+  border:1px solid var(--gold);border-radius:999px;padding:8px 18px}
+.btn:hover{filter:brightness(1.15)}
+
+/* ===== Layout ===== */
+.layout{max-width:900px;margin:0 auto;padding:16px}
+.tabs{display:flex;gap:8px;margin-bottom:14px}
+.tab{padding:8px 18px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--text)}
+.tab:hover{border-color:var(--gold-d)}
+.tab.active{background:linear-gradient(180deg,var(--gold-d),var(--brown));border-color:var(--gold);color:#fff3d6}
+h2{margin:.2em 0 .6em;font-size:1.4rem}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;margin-bottom:14px}
+.card h3{margin:0 0 8px;font-size:1rem;color:var(--gold)}
+.muted{color:var(--muted)}
+.msg{padding:24px;text-align:center;color:var(--muted)}
+
+/* ===== Property badges ===== */
+.badges{display:flex;flex-wrap:wrap;gap:8px}
+.badge{background:var(--panel2);border:1px solid var(--gold-d);color:var(--good);
+  padding:5px 12px;border-radius:999px;font-size:.95rem}
+.badge.big{font-size:1.05rem;background:linear-gradient(180deg,var(--gold-d),var(--brown));color:#fff3d6;border-color:var(--gold)}
+
+/* ===== Tables / lists ===== */
+table{width:100%;border-collapse:collapse}
+td{padding:5px 6px;border-top:1px solid var(--line);vertical-align:top}
+tr:first-child td{border-top:0}
+td:first-child{color:var(--muted);white-space:nowrap;width:1%;padding-right:16px}
+td:last-child{word-break:break-all;font-variant-numeric:tabular-nums}
+.divs{max-height:200px;overflow:auto;word-spacing:.35em;font-variant-numeric:tabular-nums}
+
+/* ===== Win % form ===== */
+.form{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.form input{width:100%;font-size:1.3rem;padding:10px 12px;border-radius:var(--radius);
+  background:var(--bg);color:var(--text);border:1px solid var(--gold-d)}
+.form label{display:block;color:var(--muted);font-size:.9rem;margin-bottom:4px}
+.result{font-size:2.4rem;color:var(--good);font-weight:700}
+
+@media (max-width:760px){
+  .layout{padding:12px}
+  #num,.dateinp{font-size:1.5rem}
+}
+</style>
+</head>
+<body>
+
+<!-- Global number input: always visible at the top -->
+<header class="top">
+  <div class="numwrap">
+    <label for="num">Enter a number</label>
+    <input id="num" type="text" inputmode="numeric" autocomplete="off" autofocus placeholder="e.g. 67">
+  </div>
+</header>
+
+<div class="layout">
+  <div class="tabs">
+    <button class="tab active" data-id="numprops">Number Properties</button>
+    <button class="tab" data-id="winpct">Win Percentage</button>
+  </div>
+  <main id="view"></main>
+</div>
+
+<script>
+"use strict";
+/* Two tools: Number Properties (default) and Win Percentage.
+   To add another tool later: add a button in the .tabs div and a TOOLS entry. */
+
+const $ = s => document.querySelector(s);
+const numInput = $("#num"), view = $("#view");
+let current = "numprops";
+
+/* ===================== Math helpers ===================== */
+const MAX = 1e15;                       // largest supported input (keeps everything instant)
+const SIEVE_LIMIT = 1e8;                // prime/composite positions computed up to here
+const sup = n => String(n).replace(/\d/g, d => "⁰¹²³⁴⁵⁶⁷⁸⁹"[d]);
+const fmt = n => n.toLocaleString("en-US");
+
+function ordinal(n){
+  const v = n % 100, s = ["th","st","nd","rd"];
+  return n + (s[(v-20)%10] || s[v] || s[0]);
+}
+function isqrt(n){                      // BigInt integer square root (Newton)
+  if (n < 2n) return n;
+  let x = 1n << BigInt((n.toString(2).length >> 1) + 1);
+  for(;;){ const y = (x + n / x) >> 1n; if (y >= x) return x; x = y; }
+}
+const isSquareBig = n => { const r = isqrt(n); return r*r === n; };
+
+function factor(n){                     // trial division, 6k±1 wheel -> [[p,e],...]
+  const f = [];
+  for (const p of [2,3]){ let e=0; while(n%p===0){n/=p;e++;} if(e) f.push([p,e]); }
+  for (let i=5; i*i<=n; i+=6){
+    for (const p of [i,i+2]){ let e=0; while(n%p===0){n/=p;e++;} if(e) f.push([p,e]); }
+  }
+  if (n>1) f.push([n,1]);
+  return f;
+}
+function isPrime(n){
+  if (n<2) return false;
+  if (n<4) return true;
+  if (n%2===0 || n%3===0) return false;
+  for (let i=5; i*i<=n; i+=6) if (n%i===0 || n%(i+2)===0) return false;
+  return true;
+}
+function divisorsOf(fac){               // sorted list from factorization
+  let d = [1];
+  for (const [p,e] of fac){
+    const next = [];
+    for (const x of d){ let m=x; for(let k=0;k<=e;k++){ next.push(m); m*=p; } }
+    d = next;
+  }
+  return d.sort((a,b)=>a-b);
+}
+let sieve = null, sieveN = 0;           // odd-only sieve: index i <-> number 2i+1
+function primeCount(n){                 // pi(n), or null when n is beyond SIEVE_LIMIT
+  if (n > SIEVE_LIMIT) return null;
+  if (sieveN < n){
+    sieveN = Math.max(n, 1e6);
+    const size = (sieveN >> 1) + 1; sieve = new Uint8Array(size);
+    for (let i=1; (2*i+1)*(2*i+1) <= sieveN; i++) if (!sieve[i]){
+      const p = 2*i+1;
+      for (let j=(p*p-1)/2; j<size; j+=p) sieve[j] = 1;
+    }
+  }
+  let c = n >= 2 ? 1 : 0;
+  for (let i=1, m=(n-1)>>1; i<=m; i++) if (!sieve[i]) c++;
+  return c;
+}
+let hcnRecords = null;                  // highly composite numbers up to 1e6 (lazy)
+function isHighlyComposite(n){
+  if (n > 1e6) return false;
+  if (!hcnRecords){
+    const L=1e6, d=new Uint16Array(L+1); hcnRecords=new Set(); let best=0;
+    for (let i=1;i<=L;i++) for (let j=i;j<=L;j+=i) d[j]++;
+    for (let i=1;i<=L;i++) if (d[i]>best){ best=d[i]; hcnRecords.add(i); }
+  }
+  return hcnRecords.has(n);
+}
+
+const D36 = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+const D62 = D36 + "abcdefghijklmnopqrstuvwxyz";
+function toBase(n, b){
+  let x = BigInt(n), B = BigInt(b), out = "";
+  const digs = b > 36 ? D62 : D36;
+  while (x > 0n){ out = digs[Number(x % B)] + out; x /= B; }
+  return out || "0";
+}
+function roman(n){                      // thousands above 3999 get an overline
+  if (n > 3999999) return null;
+  const R = [[1000,"M"],[900,"CM"],[500,"D"],[400,"CD"],[100,"C"],[90,"XC"],
+             [50,"L"],[40,"XL"],[10,"X"],[9,"IX"],[5,"V"],[4,"IV"],[1,"I"]];
+  const conv = v => { let s=""; for (const [k,r] of R) while (v>=k){ s+=r; v-=k; } return s; };
+  if (n <= 3999) return conv(n);
+  const hi = conv(Math.floor(n/1000)).split("").map(c => c+"\u0305").join("");
+  return hi + conv(n % 1000);
+}
+function sqrtString(n){                 // exact or 30-decimal square root
+  const N = BigInt(n);
+  if (isSquareBig(N)) return { exact:true, text:isqrt(N).toString() };
+  const P = 30n, r = isqrt(N * 10n ** (2n*P));
+  const s = r.toString().padStart(Number(P)+1, "0");
+  return { exact:false, text: s.slice(0, -Number(P)) + "." + s.slice(-Number(P)) };
+}
+
+const PERFECT = [6,28,496,8128,33550336,8589869056,137438691328];
+
+/* ===================== Number Properties tool ===================== */
+function parseInput(){
+  const raw = numInput.value.replace(/[\s,_]/g, "");
+  if (!raw) return {msg:"Type or paste a positive whole number above to see its properties."};
+  if (!/^\d+$/.test(raw)) return {msg:"Enter a positive whole number (digits only)."};
+  const big = BigInt(raw);
+  if (big === 0n) return {msg:"Enter a number greater than 0."};
+  if (big > BigInt(MAX)) return {msg:"This tool supports numbers up to " + fmt(MAX) + "."};
+  return {n:Number(raw)};
+}
+
+function renderNumProps(box){
+  const p = parseInput();
+  if (p.msg){ box.innerHTML = `<div class="card msg">${p.msg}</div>`; return; }
+  const n = p.n, N = BigInt(n);
+  const fac = factor(n), divs = divisorsOf(fac);
+  const sigma = divs.reduce((a,b)=>a+b, 0);
+  const phi = fac.reduce((a,[q])=>a/q*(q-1), n);
+  const prime = n>1 && fac.length===1 && fac[0][1]===1;
+
+  /* --- Highlights: only TRUE properties, each with its exact position in its sequence --- */
+  const tags = [];
+  const pc = primeCount(n);                               // number of primes <= n
+  if (prime) tags.push({t: pc ? `${ordinal(pc)} prime number` : "Prime number", big:true});
+  else if (n>1) tags.push({t: pc!==null ? `${ordinal(n-1-pc)} composite number` : "Composite number", big:true});
+
+  const k = (isqrt(8n*N+1n)-1n)/2n;                       // triangular position
+  if (k*(k+1n)/2n === N) tags.push({t:`${ordinal(Number(k))} triangular number`});
+
+  const pi = PERFECT.indexOf(n);
+  if (pi >= 0) tags.push({t:`${ordinal(pi+1)} perfect number`});
+
+  if (isSquareBig(N)){ const r = Number(isqrt(N)); tags.push({t:`${ordinal(r)} square number (${fmt(r)}²)`}); }
+  const c = Math.round(Math.cbrt(n));
+  if (c**3 === n) tags.push({t:`${ordinal(c)} cube number (${fmt(c)}³)`});
+
+  const q = 5n*N*N;                                       // Fibonacci: 5n²±4 is a square
+  if (isSquareBig(q+4n) || isSquareBig(q-4n)){
+    let a=1n,b=1n,i=1; while (a<N){ [a,b]=[b,a+b]; i++; }
+    tags.push({t:`${ordinal(i)} Fibonacci number`});
+  }
+  if (isHighlyComposite(n)) tags.push({t:`${ordinal([...hcnRecords].indexOf(n)+1)} highly composite number`});
+
+  const ds = String(n), digitSum = [...ds].reduce((a,d)=>a+ +d, 0);
+  if (ds === [...ds].reverse().join("")) tags.push({t:"Palindrome"});
+
+  /* --- Roots & digits --- */
+  const sq = sqrtString(n);
+  const root = n>9 ? 1 + (n-1)%9 : n;
+  const rows1 = [
+    ["√n", sq.text + (sq.exact ? "" : " …")],
+    ["Sum of digits", digitSum],
+    ["Digital root", root],
+    ["Euler's totient φ(n)", fmt(phi)],
+  ];
+
+  /* --- Base conversions --- */
+  const bases = [["Binary (2)",2],["Ternary (3)",3],["Quaternary (4)",4],["Quinary (5)",5],
+    ["Senary (6)",6],["Septenary (7)",7],["Octal (Base 8)",8],["Nonary (9)",9],
+    ["Decimal (10)",10],["Duodecimal (12)",12],["Hexadecimal (16)",16],["Vigesimal (20)",20],
+    ["Base 36",36],["Base 62",62]];
+  const rows2 = bases.map(([l,b]) => [l, toBase(n,b)]);
+  rows2.push(["Roman", roman(n) || "Out of range (max 3,999,999)"]);
+
+  /* --- Factorization & neighbors --- */
+  const facStr = n===1 ? "1" : fac.map(([p,e]) => e>1 ? `${fmt(p)}${sup(e)}` : fmt(p)).join(" × ");
+  let prev = n-1; while (prev>1 && !isPrime(prev)) prev--;
+  let next = n+1; while (!isPrime(next)) next++;
+  const rows3 = [["Prime factorization", facStr],
+    ["Number of divisors", fmt(divs.length)], ["Sum of divisors σ(n)", fmt(sigma)]];
+  if (prev>=2) rows3.push(["Previous prime", fmt(prev)]);
+  rows3.push(["Next prime", fmt(next)]);
+
+  const table = rows => `<table>${rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join("")}</table>`;
+  box.innerHTML = `
+    <div class="card"><h3>${fmt(n)} is…</h3>
+      <div class="badges">${tags.map(t=>`<span class="badge${t.big?" big":""}">${t.t}</span>`).join("")}</div></div>
+    <div class="card"><h3>Roots & digits</h3>${table(rows1)}</div>
+    <div class="card"><h3>Factors & primes</h3>${table(rows3)}</div>
+    <div class="card"><h3>Divisors (${fmt(divs.length)})</h3>
+      <div class="divs">${divs.slice(0,5000).map(fmt).join(", ")}${divs.length>5000?" … (first 5,000 shown)":""}</div></div>
+    <div class="card"><h3>Base conversions</h3>${table(rows2)}</div>`;
+}
+
+/* ===================== Date-to-Date calculator (sits under Number Properties) ===================== */
+const dateCardHTML = `<div class="card tool"><h3>Date to Date</h3>
+  <label class="dlabel" for="d1">Start Date</label><div class="dwrap"><input class="dateinp" id="d1" type="date"><span class="dbadge" id="b-d1"></span></div>${stepper("d1")}
+  <label class="dlabel" for="d2" style="margin-top:10px">End Date</label><div class="dwrap"><input class="dateinp" id="d2" type="date"><span class="dbadge" id="b-d2"></span></div>${stepper("d2")}
+  <div class="dres" id="dout"></div></div>`;
+/* ===================== Gematria calculator (under the date calculator) ===================== */
+// Each cipher maps a letter position c (a=1 ... z=26) to a value. Order matches the original app.
+const GEM = [
+  ["Simple English Gematria (Ordinal Gematria)",            c => c],
+  ["Pythagorean Gematria (Reduction Gematria)",             c => (c-1) % 9 + 1],
+  ["Reverse Simple English (also called Reverse Ordinal)",  c => 27 - c],
+  ["Reverse Pythagorean (also called Reverse Reduced)",     c => (26 - c) % 9 + 1],
+];
+const gemCardHTML = `<div class="card tool"><h3>Gematria Calculator</h3>
+  <input class="gem-input" id="gem" type="text" placeholder="Add text here..." autocomplete="off" autocapitalize="off" spellcheck="false">
+  <div class="gem-rows">${GEM.map(([n], i) =>
+    `<div class="gem-row"><span class="gem-name">${n}</span><span class="gem-val"><b id="gs${i}">0</b> / <i id="gt${i}">0</i></span></div>`).join("")}</div></div>`;
+const gemSum = (text, f) => {
+  let s = 0;
+  for (const ch of text.normalize("NFD").toLowerCase()){ const c = ch.charCodeAt(0) - 96; if (c >= 1 && c <= 26) s += f(c); }
+  return s;
+};
+// Shows "selected text value / whole text value" for each cipher
+function wireGematria(){
+  const g = $("#gem");
+  const upd = () => {
+    const v = g.value, sel = v.slice(g.selectionStart, g.selectionEnd);
+    GEM.forEach(([, f], i) => { $("#gs"+i).textContent = fmt(gemSum(sel, f)); $("#gt"+i).textContent = fmt(gemSum(v, f)); });
+  };
+  for (const ev of ["input","select","keyup","mouseup","touchend"]) g.addEventListener(ev, upd);
+  document.onselectionchange = () => { if (document.activeElement === g) upd(); };
+}
+
+// NBD: next birthday after the end date; the top date's month/day is the birthday
+function nextBdayRows(v1, v2){
+  const [, bm, bd] = v1.split("-").map(Number), [ey, em, ed] = v2.split("-").map(Number);
+  const at = y => [y, bm, Math.min(bd, new Date(Date.UTC(y, bm, 0)).getUTCDate())];   // Feb 29 -> Feb 28
+  let [y, m, d] = at(ey);
+  if (Date.UTC(y, m-1, d) <= Date.UTC(ey, em-1, ed)) [y, m, d] = at(ey + 1);
+  const pad = n => String(n).padStart(2, "0");
+  const r = dateSpan(v2, `${String(y).padStart(4,"0")}-${pad(m)}-${pad(d)}`, false);   // plain days until, end date not counted
+  return `<tr class="nbd-h"><td colspan="2">Next Bday</td></tr>
+    <tr><td>Total days</td><td>${plural(r.days,"day")}</td></tr>
+    <tr><td>Weeks & days</td><td>${plural(r.weeks,"week")} and ${plural(r.wd,"day")}</td></tr>
+    <tr><td>Months & days</td><td>${plural(r.months,"month")} and ${plural(r.md,"day")}</td></tr>`;
+}
+
+// Beside each date: day of the year / days left in that year (e.g. Jan 30, 2026 -> 30/335)
+function yearBadge(id){
+  const v = $("#" + id).value, el = $("#b-" + id);
+  if (!/^\d{4}-\d\d-\d\d$/.test(v)){ el.textContent = ""; return; }
+  const [y, m, d] = v.split("-").map(Number), start = Date.UTC(y, 0, 1);
+  const doy = Math.round((Date.UTC(y, m-1, d) - start) / 864e5) + 1;
+  const total = Math.round((Date.UTC(y+1, 0, 1) - start) / 864e5);
+  el.textContent = `DOY:(${doy}/${total - doy})`;
+}
+
+/* Row of < > buttons under a date field: step month, day or year */
+function stepper(id){
+  return `<div class="stepper">` + [["month","Month"],["day","Day"],["year","Year"]].map(([u,l]) =>
+    `<div class="stp-g"><button type="button" class="stp" data-t="${id}" data-u="${u}" data-d="-1" aria-label="Previous ${l}">&lt;</button><span>${l}</span>` +
+    `<button type="button" class="stp" data-t="${id}" data-u="${u}" data-d="1" aria-label="Next ${l}">&gt;</button></div>`).join("") + `</div>`;
+}
+const plural = (n, w) => `${fmt(n)} ${w}${n===1 ? "" : "s"}`;
+const parseDay = v => { const [y,m,d] = v.split("-").map(Number); return Date.UTC(y, m-1, d); };
+
+function dateSpan(v1, v2, inclusive = true){
+  let a = parseDay(v1), b = parseDay(v2);
+  if (a > b) [a, b] = [b, a];                              // order doesn't matter
+  if (inclusive) b += 864e5;                                              // full span: the end date counts too (+1 day)
+  const days = Math.round((b - a) / 864e5);
+  const A = new Date(a), B = new Date(b);
+  const ay = A.getUTCFullYear(), am = A.getUTCMonth(), ad = A.getUTCDate();
+  // Calendar months: start date moved forward m months (day clamped to month length)
+  const anchor = m => {
+    const t = ay*12 + am + m, y = Math.floor(t/12), mo = t % 12;
+    const dim = new Date(Date.UTC(y, mo+1, 0)).getUTCDate();
+    return Date.UTC(y, mo, Math.min(ad, dim));
+  };
+  let months = (B.getUTCFullYear() - ay)*12 + B.getUTCMonth() - am;
+  if (anchor(months) > b) months--;
+  const restDays = Math.round((b - anchor(months)) / 864e5);
+  return {days, weeks:Math.floor(days/7), wd:days%7, months, md:restDays};
+}
+
+function renderNumPropsPage(box){
+  box.innerHTML = `<div id="npres"></div>` + dateCardHTML + gemCardHTML;
+  wireGematria();
+  renderNumProps($("#npres"));
+  const upd = () => {
+    ["d1","d2"].forEach(yearBadge);
+    const v1 = $("#d1").value, v2 = $("#d2").value, ok = /^\d{4}-\d\d-\d\d$/;
+    if (!ok.test(v1) || !ok.test(v2)){ $("#dout").innerHTML = ""; return; }
+    const r = dateSpan(v1, v2);
+    const nbdRows = nextBdayRows(v1, v2);
+    $("#dout").innerHTML = `<table>
+      <tr><td>Total days</td><td>${plural(r.days,"day")}</td></tr>
+      <tr><td>Weeks & days</td><td>${plural(r.weeks,"week")} and ${plural(r.wd,"day")}</td></tr>
+      <tr><td>Months & days</td><td>${plural(r.months,"month")} and ${plural(r.md,"day")}</td></tr>${nbdRows}</table>`;
+  };
+  for (const id of ["#d1","#d2"]) for (const ev of ["input","change"]) $(id).addEventListener(ev, upd);
+  // < > buttons: an empty field starts from today; month/year steps keep the day within the month
+  box.addEventListener("click", e => {
+    const b = e.target.closest(".stp"); if (!b) return;
+    const inp = $("#" + b.dataset.t), dir = +b.dataset.d, u = b.dataset.u;
+    let y, m, d;
+    if (/^\d{4}-\d\d-\d\d$/.test(inp.value)) [y, m, d] = inp.value.split("-").map(Number);
+    else { const t = new Date(); y = t.getFullYear(); m = t.getMonth()+1; d = t.getDate(); }
+    if (u === "day"){ const t = new Date(Date.UTC(y, m-1, d+dir)); y = t.getUTCFullYear(); m = t.getUTCMonth()+1; d = t.getUTCDate(); }
+    else {
+      const tot = y*12 + (m-1) + (u === "month" ? dir : dir*12);
+      y = Math.floor(tot/12); m = tot % 12 + 1; d = Math.min(d, new Date(Date.UTC(y, m, 0)).getUTCDate());
+    }
+    inp.value = `${String(y).padStart(4,"0")}-${String(m).padStart(2,"0")}-${String(d).padStart(2,"0")}`;
+    upd();
+  });
+}
+
+/* ===================== Win Percentage tool ===================== */
+function renderWinPct(box){
+  if (!box.dataset.built){
+    box.dataset.built = 1;
+    box.innerHTML = `
+      <div class="card"><div class="form">
+        <div><label for="w">Wins</label><input id="w" type="number" min="0" inputmode="numeric" value="0"></div>
+        <div><label for="l">Losses</label><input id="l" type="number" min="0" inputmode="numeric" value="0"></div>
+      </div></div>
+      <div class="card" id="wout"></div>`;
+    const upd = () => {
+      const w = Math.max(0, +$("#w").value || 0), l = Math.max(0, +$("#l").value || 0), t = w + l;
+      $("#wout").innerHTML = t === 0
+        ? `<div class="msg">Enter wins and losses to see the win percentage.</div>`
+        : `<div class="muted">Win percentage</div><div class="result">${(w/t*100).toFixed(2)}%</div>
+           <div>Record: <b>${w}–${l}</b> &nbsp;<span class="muted">(${t} games)</span></div>`;
+    };
+    box.addEventListener("input", upd); upd();
+  }
+}
+
+/* ===================== Tool registry ===================== */
+const TOOLS = {
+  numprops:{title:"Number Properties", render:renderNumPropsPage, live:true},
+  winpct:{title:"Win Percentage Calculator", render:renderWinPct},
+};
+
+function show(id){
+  current = id;
+  document.querySelectorAll(".tab").forEach(b => b.classList.toggle("active", b.dataset.id === id));
+  view.innerHTML = `<div id="tool"></div>`;
+  TOOLS[id].render($("#tool"));
+}
+document.querySelector(".tabs").addEventListener("click", e => {
+  const b = e.target.closest(".tab"); if (b) show(b.dataset.id);
+});
+
+/* Typing a number always brings the Number Properties view forward */
+numInput.addEventListener("input", () => {
+  if (!numInput.value.trim()){ sieve = null; sieveN = 0; }   // free memory when cleared
+  if (current !== "numprops") show("numprops");
+  else renderNumProps($("#npres"));
+});
+
+show("numprops");
+numInput.focus();
+</script>
+</body>
+</html>
