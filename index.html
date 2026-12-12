@@ -36,6 +36,12 @@ button{font:inherit;cursor:pointer}
 /* Tools sit 2mm apart (about a #2 pencil lead); last one has no trailing gap */
 #npres .card:last-child{margin-bottom:2mm}
 .card.tool{margin-bottom:2mm}
+.dinfo{padding:9px 14px}
+.dinfo div{font-size:.8rem;line-height:1.5;font-variant-numeric:tabular-nums}
+.dinfo div:first-child{font-size:.9rem;font-weight:700}
+.dinfo i{font-style:normal;color:var(--muted)}
+.dtog{float:right;border-radius:999px;border:1px solid var(--line);background:var(--panel2);color:var(--muted);font-size:.68rem;font-weight:400;padding:1px 9px}
+.dinfo span{white-space:nowrap}
 .card.tool:last-child{margin-bottom:0}
 .gem-input{width:100%;min-width:0;font-size:1.1rem;padding:8px 12px;border-radius:var(--radius);background:var(--panel);color:var(--good);border:2px solid var(--gold-d)}
 .gem-input::placeholder{color:#6c604f}
@@ -337,6 +343,54 @@ function renderNumProps(box){
 }
 
 /* ===================== Date-to-Date calculator (sits under Number Properties) ===================== */
+/* ===================== Date Info (between the NFL section and Date to Date) =====================
+   Everything is computed from the phone's current date; it refreshes at midnight and whenever the app is reopened. */
+const dateInfoCardHTML = `<div class="card tool dinfo" id="dinfo"></div>`;
+let dateInfoGame = null, dateInfoToday = false;     // dateInfoGame = date of the NFL game on screen; "Today" button switches back to the real date
+function setDateInfo(t){ dateInfoGame = t; renderDateInfo(); }
+function renderDateInfo(){
+  const el = document.getElementById("dinfo"); if (!el) return;
+  const follow = !!dateInfoGame && !dateInfoToday;
+  const now = follow ? new Date(dateInfoGame.y, dateInfoGame.m - 1, dateInfoGame.d) : new Date();
+  const Y = now.getFullYear(), M = now.getMonth() + 1, D = now.getDate();
+  const p2 = n => String(n).padStart(2, "0");
+  const doy = Math.round((Date.UTC(Y, M - 1, D) - Date.UTC(Y, 0, 1)) / 864e5) + 1;
+  const yearLen = ((Y % 4 === 0 && Y % 100 !== 0) || Y % 400 === 0) ? 366 : 365;
+  const dsum = n => String(n).split("").reduce((a, c) => a + +c, 0);
+  // ranks of the day number D
+  let primesTo = 0, compsTo = 0;
+  for (let i = 2; i <= D; i++) isPrime(i) ? primesTo++ : compsTo++;
+  const nth = (k, test) => { let n = 1, c = 0; while (c < k){ n++; if (test(n)) c++; } return n; };   // k-th number passing test
+  const tri = k => k * (k + 1) / 2, comp = n => !isPrime(n);
+  let own = [];
+  if (D > 1) own.push(isPrime(D) ? `${ordinal(primesTo)} prime` : `${ordinal(compsTo)} composite`);
+  for (let k = 1; tri(k) <= D; k++) if (tri(k) === D) own.push(`${ordinal(k)} triangular`);
+  const r = Math.round(Math.sqrt(D)); if (r * r === D && D > 1) own.push(`${r}²`);
+  // numerology (full MM/DD/YYYY)
+  const full = dsum(`${p2(M)}${p2(D)}${Y}`); let red = full; while (red > 9) red = dsum(red);
+  const yy = Y % 100, hi = Math.floor(Y / 100);
+  const num = [red, full, M + D + dsum(Y), M + D + hi + yy, "*" + (M + D + yy)];
+  const o = ordinal(D);
+  const chunks = [
+    `${D} <i>→</i> ${own.join(", ")}`,
+    `${nth(D, comp)} <i>=</i> ${o} composite`,
+    `${nth(D, isPrime)} <i>=</i> ${o} prime`,
+    `${tri(D)} <i>=</i> ${o} triangular`,
+    `${D * D} <i>=</i> ${D}²`,
+  ].filter(c => !/→\s*$/.test(c));
+  el.innerHTML =
+    `<div>${dateInfoGame ? `<button type="button" class="dtog">${follow ? "Today" : "Game"}</button>` : ""}${p2(M)}/${p2(D)}/${p2(yy)} <i>(${ordinal(doy)} · ${yearLen - doy} left)${follow ? ` · Wk ${dateInfoGame.week}${dateInfoGame.tbd ? " TBD" : ""}` : ""}</i></div>` +
+    `<div>${chunks.map(c => `<span>${c}</span>`).join(" <i>·</i> ")}</div>` +
+    `<div><i>Numerology:</i> ${num.join(" <i>/</i> ")}</div>`;
+}
+let dateInfoKey = "";
+function dateInfoTick(){                                  // re-render when the calendar day changes
+  const n = new Date(), k = n.getFullYear() + "-" + n.getMonth() + "-" + n.getDate();
+  if (k !== dateInfoKey && document.getElementById("dinfo")){ dateInfoKey = k; renderDateInfo(); }
+}
+setInterval(dateInfoTick, 30000);
+document.addEventListener("visibilitychange", dateInfoTick);
+
 const dateCardHTML = `<div class="card tool"><h3>Date to Date</h3>
   <label class="dlabel" for="d1">Start Date</label><div class="dwrap"><input class="dateinp" id="d1" type="date"><span class="dbadge" id="b-d1"></span></div>${stepper("d1")}
   <label class="dlabel" for="d2" style="margin-top:10px">End Date</label><div class="dwrap"><input class="dateinp" id="d2" type="date"><span class="dbadge" id="b-d2"></span></div>${stepper("d2")}
@@ -1503,6 +1557,89 @@ const NFL_H2H = {
   "WAS|TB": {reg:[12,11,0], all:[14,13,0]},
 };
 
+/* Game dates from the ESPN schedules. NFL_SUN = the normal Sunday of each week (week 18 is TBD until the league sets it).
+   NFL_DATES lists only the games on another day or still TBD, keyed by week|TEAM-TEAM (teams in alphabetical order). */
+const NFL_SUN = {1:"9/13",2:"9/20",3:"9/27",4:"10/4",5:"10/11",6:"10/18",7:"10/25",8:"11/1",9:"11/8",10:"11/15",11:"11/22",12:"11/29",13:"12/6",14:"12/13",15:"12/20",16:"12/27",17:"1/3",18:"1/10"};
+const NFL_DATES = {
+  "1|DEN-KC":"Mon 9/14",
+  "1|LAR-SF":"Thu 9/10",
+  "1|NE-SEA":"Wed 9/9",
+  "2|BUF-DET":"Thu 9/17",
+  "2|LAR-NYG":"Mon 9/21",
+  "3|ATL-GB":"Thu 9/24",
+  "3|CHI-PHI":"Mon 9/28",
+  "4|ATL-NO":"Mon 10/5",
+  "4|CLE-PIT":"Thu 10/1",
+  "5|BUF-LAR":"Mon 10/12",
+  "5|DAL-TB":"Thu 10/8",
+  "6|DEN-SEA":"Thu 10/15",
+  "6|SF-WAS":"Mon 10/19",
+  "7|CHI-NE":"Thu 10/22",
+  "7|DAL-PHI":"Mon 10/26",
+  "8|CAR-GB":"Thu 10/29",
+  "8|CHI-SEA":"Mon 11/2",
+  "9|BAL-JAX":"Thu 11/5",
+  "9|BUF-MIN":"Mon 11/9",
+  "10|BAL-LAC":"Mon 11/16",
+  "10|NYG-WAS":"Thu 11/12",
+  "11|CIN-WAS":"Mon 11/23",
+  "11|HOU-IND":"Thu 11/19",
+  "12|BUF-KC":"Thu 11/26",
+  "12|CAR-TB":"Mon 11/30",
+  "12|CHI-DET":"Thu 11/26",
+  "12|DAL-PHI":"Thu 11/26",
+  "12|DEN-PIT":"Fri 11/27",
+  "12|GB-LAR":"Wed 11/25",
+  "13|DAL-SEA":"Mon 12/7",
+  "13|KC-LAR":"Thu 12/3",
+  "14|JAX-PIT":"Mon 12/14",
+  "14|MIN-NE":"Thu 12/10",
+  "15|BUF-CHI":"Sat 12/19",
+  "15|KC-NE":"Mon 12/21",
+  "15|LAC-SF":"Thu 12/17",
+  "15|PHI-SEA":"Sat 12/19",
+  "16|ATL-TB":"TBD",
+  "16|BUF-DEN":"Fri 12/25",
+  "16|CAR-PIT":"TBD",
+  "16|CHI-GB":"Fri 12/25",
+  "16|CIN-IND":"TBD",
+  "16|DET-NYG":"Mon 12/28",
+  "16|HOU-PHI":"Thu 12/24",
+  "16|LAR-SEA":"Fri 12/25",
+  "16|MIN-WAS":"TBD",
+  "17|BAL-CIN":"Thu 12/31",
+  "17|DEN-NE":"TBD",
+  "17|GB-HOU":"Mon 1/4",
+  "17|JAX-WAS":"TBD",
+  "17|KC-LAC":"TBD",
+  "17|LAR-TB":"TBD",
+  "18|ARI-SF":"TBD",
+  "18|ATL-CAR":"TBD",
+  "18|BAL-PIT":"TBD",
+  "18|BUF-NYJ":"TBD",
+  "18|CHI-MIN":"TBD",
+  "18|CIN-CLE":"TBD",
+  "18|DAL-WAS":"TBD",
+  "18|DEN-LAC":"TBD",
+  "18|DET-GB":"TBD",
+  "18|HOU-TEN":"TBD",
+  "18|IND-JAX":"TBD",
+  "18|KC-LV":"TBD",
+  "18|LAR-SEA":"TBD",
+  "18|MIA-NE":"TBD",
+  "18|NO-TB":"TBD",
+  "18|NYG-PHI":"TBD",
+};
+function gameDate(week, a, b){            // {dow, m, d, y, tbd} for a game; with no opponent: the normal Sunday of that week (bye weeks)
+  const v = b ? NFL_DATES[gKey(week, a, b)] : undefined;
+  const tbd = v === "TBD" || (week === 18 && b);
+  const [dow, md] = (!v || v === "TBD") ? ["Sun", NFL_SUN[week]] : v.split(" ");
+  const [m, d] = md.split("/").map(Number);
+  return {dow, m, d, y: m >= 8 ? 2026 : 2027, tbd: !!tbd, week};
+}
+const pad2 = n => String(n).padStart(2, "0");
+const dateText = t => t.tbd ? "Date TBD" : `${t.dow} ${pad2(t.m)}/${pad2(t.d)}/${pad2(t.y % 100)}`;
+
 /* ===== Results entry =====
    saved  = results you tapped and saved (kept in this browser's storage, separate from the app file)
    draft  = unsaved "what if" taps; nothing is stored, and a reload forgets them
@@ -1568,6 +1705,7 @@ function wireNFL(){
     if (!S.length){ out.innerHTML = `<div class="msg">No schedule loaded for the ${T.nick} yet.</div>`; return; }
     idx = Math.max(0, Math.min(idx, S.length - 1));
     const g = S[idx];
+    const dt = g.bye ? gameDate(g.week) : gameDate(g.week, team, g.opp);          // date of this game (bye week: that week's Sunday)
     // "Weeks" tally = sum of the week numbers won (green) and lost (red); needs that team's schedule loaded
     const tally = abbr => {
       const L = NFL_SCHEDULES[abbr];
@@ -1592,7 +1730,7 @@ function wireNFL(){
       const home = (g.home || neutral) ? T : O, away = home === T ? O : T;
       const left = neutral ? T : away, right = neutral ? O : home;          // away @ home; neutral site: selected team first
       body = `<div class="nfl-vs">${side(left, right, neutral ? null : "away")}<div class="nfl-at">${neutral ? "vs" : "@"}</div>${side(right, left, neutral ? null : "home")}</div>`
-        + (neutral ? `<div class="nfl-sub">Neutral site</div>` : "");
+        + `<div class="nfl-sub">${dateText(dt)}${neutral ? " &middot; Neutral site" : ""}</div>`;
       // result buttons: tap to try a result (what-if); tap the same one again to clear it
       const w = winnerOf(team, g), hyp = gKey(g.week, team, g.opp) in NFLR.draft;
       const b = (val, label) => `<button type="button" class="rbtn${w === val ? " on" : ""}${w === val && hyp ? " hyp" : ""}" data-w="${val}">${label}</button>`;
@@ -1604,6 +1742,7 @@ function wireNFL(){
     out.innerHTML = `<div class="nfl-top">
       <div class="stp-g"><button type="button" class="nstp" data-n="-1" aria-label="Previous week">&lt;</button><span>Week ${g.week}${tag}</span><button type="button" class="nstp" data-n="1" aria-label="Next week">&gt;</button></div>
       <div class="nfl-act"><button type="button" class="nreset" ${nd || anchor ? "" : "disabled"}>Reset</button><button type="button" class="nsave" ${nd ? "" : "disabled"}>Save${nd ? " (" + nd + ")" : ""}</button></div></div>` + body + resBtns + note;
+    setDateInfo(dt);
   }
 
   function pick(a){
@@ -1732,7 +1871,9 @@ function dateSpan(v1, v2, inclusive = true){
 }
 
 function renderNumPropsPage(box){
-  box.innerHTML = `<div id="npres"></div>` + nflCardHTML + dateCardHTML + gemCardHTML;
+  box.innerHTML = `<div id="npres"></div>` + nflCardHTML + dateInfoCardHTML + dateCardHTML + gemCardHTML;
+  dateInfoGame = null; dateInfoToday = false; dateInfoKey = ""; dateInfoTick();
+  $("#dinfo").addEventListener("click", e => { if (e.target.closest(".dtog")){ dateInfoToday = !dateInfoToday; renderDateInfo(); } });
   wireGematria();
   wireNFL();
   renderNumProps($("#npres"));
