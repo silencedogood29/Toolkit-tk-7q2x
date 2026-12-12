@@ -167,6 +167,7 @@ td:last-child{word-break:break-all;font-variant-numeric:tabular-nums}
 .ufn{color:var(--text);font-weight:700}
 .uf-rec{font-size:.85rem;color:var(--muted);font-variant-numeric:tabular-nums;min-height:1.2em}
 .uf-rec i{font-style:normal}
+.uf-ko{font-size:.8rem;color:var(--gold);font-variant-numeric:tabular-nums}
 .uf-rec b{color:var(--good)}
 .uf-x{align-self:center;color:var(--muted);font-size:.95rem;padding-top:.3rem}
 .uf-lab{font-size:.72rem;color:var(--muted);margin-bottom:3px}
@@ -1974,7 +1975,7 @@ const UFC_KEY = "ufcCardV1";
 const UFC = {date: "", fights: []};      // fight: {id, sec:"p"|"m", edit, a:{n,b,r}, b:{n,b,r}, saved:""|"a"|"b"|"d", draft?}
 let ufcSeq = 1, ufcDel = 0, ufcNew = false;
 const ufcEsc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const ufcSide = x => ({n: String((x && x.n) || "").slice(0, 60), b: String((x && x.b) || "").slice(0, 20), r: String((x && x.r) || "").slice(0, 20)});
+const ufcSide = x => ({n: String((x && x.n) || "").slice(0, 60), b: String((x && x.b) || "").slice(0, 20), r: String((x && x.r) || "").slice(0, 20), ko: String((x && x.ko) || "").slice(0, 12), sub: String((x && x.sub) || "").slice(0, 12)});
 function ufcLoad(){
   try{
     const j = JSON.parse(localStorage.getItem(UFC_KEY) || "null");
@@ -1991,6 +1992,24 @@ function ufcSave(){
 ufcLoad();
 
 /* ---- dates ---- */
+function ufcFmt(raw){                               // typed digits "042196" -> "4/21/96"
+  const m = raw.slice(0, 2), d = raw.slice(2, 4), y = raw.slice(4, 8);
+  let o = m.length === 2 ? (+m) + "/" : m;
+  if (m.length === 2){ o += d.length === 2 ? (+d) + "/" : d; if (d.length === 2) o += y; }
+  return o;
+}
+function ufcRawOf(v){                               // rebuild the digits (with zeros) from a shown date like 4/21/96
+  const p = String(v).split("/"); if (p.length < 2) return v.replace(/\D/g, "").slice(0, 8);
+  return (p[0].padStart(2, "0") + (p[1] || "").padStart(p[1] ? 2 : 0, "0") + (p[2] || "")).replace(/\D/g, "").slice(0, 8);
+}
+function ufcMask(t, e){                              // auto-fill the slashes while typing
+  let raw = t.dataset.raw || "";
+  const it = (e && e.inputType) || "", digits = t.value.replace(/\D/g, "");
+  if (it.startsWith("delete")) raw = digits ? raw.slice(0, -1) : "";
+  else if (it === "insertText" && e.data && /^\d$/.test(e.data)) raw = (raw + e.data).slice(0, 8);
+  else raw = digits.slice(0, 8);
+  t.dataset.raw = raw; t.value = ufcFmt(raw);
+}
 function ufcParse(t, birth){                       // "1/20/86", "1-20-1986", "01201986" -> {y,m,d} or null
   t = String(t || "").trim();
   const m = t.match(/^(\d{1,2})[\/\-. ]+(\d{1,2})[\/\-. ]+(\d{4}|\d{2})$/) || t.match(/^(\d{2})(\d{2})(\d{4}|\d{2})$/);
@@ -2049,13 +2068,16 @@ function ufcSideHTML(f, s, ref, w){
       if (w === "d") a.d++; else if (w === s) a.w++; else a.l++;
       rec += ` <i>→</i> <b>${ufcRecStr(a)}</b>`; }
   }
+  const kp = t => { const n = (String(t || "").match(/\d+/g) || []).slice(0, 2); return n.length ? n.join("-") : ""; };
+  const ko = kp(x.ko), sb = kp(x.sub);
+  const kos = (ko || sb) ? `<div class="uf-ko">${ko ? "KO " + ko : ""}${ko && sb ? " · " : ""}${sb ? "SUB " + sb : ""}</div>` : "";
   const cls = w === s ? " win" : (w && w !== "d" ? " lose" : "");
-  return `<div class="uf-side${cls}"><div class="uf-name">${ufcEsc(nm)}</div><div class="uf-short">${line}</div><div class="uf-rec">${rec}${rec && extra ? " · " : ""}${extra}</div></div>`;
+  return `<div class="uf-side${cls}"><div class="uf-name">${ufcEsc(nm)}</div><div class="uf-short">${line}</div><div class="uf-rec">${rec}${rec && extra ? " · " : ""}${extra}</div>${kos}</div>`;
 }
 function ufcEditHTML(f, s){
   const x = f[s], lab = s === "a" ? "Fighter A" : "Fighter B";
-  const inp = (k, ph, mode) => `<input class="uf-in" data-id="${f.id}" data-s="${s}" data-k="${k}" value="${ufcEsc(x[k])}" placeholder="${ph}" ${mode ? `inputmode="${mode}"` : ""} autocomplete="off" spellcheck="false">`;
-  return `<div class="uf-edit"><div class="uf-lab">${lab}</div>${inp("n", "Name")}${inp("b", "Birthday M/D/YY", "numeric")}${inp("r", "Record 11-4", "numeric")}</div>`;
+  const inp = (k, ph, mode) => `<input class="uf-in" ${k === "b" ? `data-raw="${ufcRawOf(x.b)}"` : ""} data-id="${f.id}" data-s="${s}" data-k="${k}" value="${ufcEsc(x[k])}" placeholder="${ph}" ${mode ? `inputmode="${mode}"` : ""} autocomplete="off" spellcheck="false">`;
+  return `<div class="uf-edit"><div class="uf-lab">${lab}</div>${inp("n", "Name")}${inp("b", "Birthday M/D/YY", "numeric")}${inp("r", "Record 11-4", "numeric")}${inp("ko", "KOs 7-1 (W-L)", "numeric")}${inp("sub", "Subs 3-0 (W-L)", "numeric")}</div>`;
 }
 function ufcFightHTML(f, label, i, n){
   const ref = ufcRef(), w = ufcEff(f), hyp = f.draft !== undefined;
@@ -2106,7 +2128,7 @@ function ufcSyncDateInfo(){
 }
 
 function renderUFC(box){
-  box.innerHTML = `<div class="card tool uf-ctl"><div class="uf-top"><div class="uf-dw"><label class="dlabel" for="ufdate">Card date</label><input class="gem-input" id="ufdate" value="${ufcEsc(UFC.date)}" placeholder="Today  (or M/D/YY)" inputmode="numeric" autocomplete="off"></div>` +
+  box.innerHTML = `<div class="card tool uf-ctl"><div class="uf-top"><div class="uf-dw"><label class="dlabel" for="ufdate">Card date</label><input class="gem-input" id="ufdate" data-raw="${ufcRawOf(UFC.date)}" value="${ufcEsc(UFC.date)}" placeholder="Today  (or M/D/YY)" inputmode="numeric" autocomplete="off"></div>` +
     `<div class="nfl-act"><button type="button" class="nreset" id="ufreset">Reset</button><button type="button" class="nsave" id="ufsave">Save</button></div></div><div id="uftally"></div></div>` +
     dateInfoCardHTML + `<div id="uffights"></div>`;
   dateInfoGame = null; dateInfoToday = false; dateInfoKey = ""; dateInfoTick();
@@ -2116,11 +2138,12 @@ function renderUFC(box){
   box.addEventListener("input", e => {
     const t = e.target;
     if (t.id === "ufdate"){
-      UFC.date = t.value; t.classList.toggle("bad", !!t.value.trim() && !ufcParse(t.value, false));
+      ufcMask(t, e); UFC.date = t.value; t.classList.toggle("bad", !!t.value.trim() && !ufcParse(t.value, false));
       ufcSave(); ufcSyncDateInfo(); ufcRenderFights(); ufcRenderTally(); return;
     }
     if (t.classList.contains("uf-in")){
       const f = find(t.dataset.id); if (!f) return;
+      if (t.dataset.k === "b") ufcMask(t, e);
       f[t.dataset.s][t.dataset.k] = t.value;
       if (t.dataset.k === "b") t.classList.toggle("bad", !!t.value.trim() && !ufcParse(t.value, true));
       if (t.dataset.k === "n"){ /* names show on the winner buttons after Done */ }
