@@ -1554,9 +1554,7 @@ function seasonRec(abbr){
 
 const nflCardHTML = `<div class="card tool" id="nfl">
   <div class="nfl-row" id="nflrow"><button type="button" class="nstp" data-t="-1" aria-label="Previous team">&lt;</button><div class="nfl-search"><input class="gem-input" id="nflq" type="text" placeholder="Search NFL team..." autocomplete="off" spellcheck="false"><div class="nfl-sug" id="nflsug"></div></div><button type="button" class="nstp" data-t="1" aria-label="Next team">&gt;</button></div>
-  <div id="nflout"></div>
-  <div class="nfl-bk"><button type="button" class="nbk" id="nflexp">Backup</button><button type="button" class="nbk" id="nflimp">Restore</button><span class="nfl-sub" id="nflbkmsg"></span>
-    <textarea id="nflbk" rows="3" style="display:none" spellcheck="false"></textarea><button type="button" class="nbk" id="nflload" style="display:none">Load</button></div></div>`;
+  <div id="nflout"></div></div>`;
 
 function wireNFL(){
   const q = $("#nflq"), sug = $("#nflsug"), out = $("#nflout");
@@ -1601,11 +1599,11 @@ function wireNFL(){
       resBtns = `<div class="nfl-res">${b(left.abbr, left.nick + " won")}${b("T", "Tie")}${b(right.abbr, right.nick + " won")}</div>`;
     }
     const nd = Object.keys(NFLR.draft).length;
-    const fol = anchor ? ` Following the ${T.nick}: stepping back to week ${anchor.week} clears the what-ifs.` : "";
-    const note = nd ? `<div class="nfl-sub nfl-hyp">What-if: ${nd} unsaved. Tap Save (top right) to keep, Discard to undo.${fol}</div>` : (msg ? `<div class="nfl-sub">${msg}</div>` : "");
+    const fol = anchor ? ` Following the ${T.nick}. To follow a different team, pick a winner in week ${anchor.week} or earlier.` : "";
+    const note = nd ? `<div class="nfl-sub nfl-hyp">What-if: ${nd} unsaved. Tap Save (top right) to keep, Reset to undo.${fol}</div>` : (msg ? `<div class="nfl-sub">${msg}</div>` : "");
     out.innerHTML = `<div class="nfl-top">
       <div class="stp-g"><button type="button" class="nstp" data-n="-1" aria-label="Previous week">&lt;</button><span>Week ${g.week}${tag}</span><button type="button" class="nstp" data-n="1" aria-label="Next week">&gt;</button></div>
-      <div class="nfl-act"><button type="button" class="nreset" ${nd ? "" : "disabled"}>Discard</button><button type="button" class="nsave" ${nd ? "" : "disabled"}>Save${nd ? " (" + nd + ")" : ""}</button></div></div>` + body + resBtns + note;
+      <div class="nfl-act"><button type="button" class="nreset" ${nd || anchor ? "" : "disabled"}>Reset</button><button type="button" class="nsave" ${nd ? "" : "disabled"}>Save${nd ? " (" + nd + ")" : ""}</button></div></div>` + body + resBtns + note;
   }
 
   function pick(a){
@@ -1628,9 +1626,9 @@ function wireNFL(){
     if (r){                                              // what-if result for the game on screen
       const g = sched()[idx], k = gKey(g.week, team, g.opp), v = winnerOf(team, g) === r.dataset.w ? null : r.dataset.w;
       if (v === committedWinner(team, g)) delete NFLR.draft[k]; else NFLR.draft[k] = v;
-      // follow mode: the first win/loss you pick decides which team the week arrows follow from here on
-      if (v && v !== "T" && !anchor){
-        anchor = {week: g.week, start: team};
+      // follow mode: the first win/loss you pick decides which team the week arrows follow; picking again in that week (or an earlier one) chooses a different team to follow
+      if (v && v !== "T" && (!anchor || g.week <= anchor.week)){
+        anchor = {week: g.week, team: v};
         if (v !== team){ team = v; q.value = `${TEAM[v].city} ${TEAM[v].nick}`; idx = sched().findIndex(x => x.week === g.week); }
       }
       msg = ""; draw(); return;
@@ -1641,39 +1639,7 @@ function wireNFL(){
       draw(); return;
     }
     if (e.target.closest(".nreset")){ NFLR.draft = {}; anchor = null; msg = ""; draw(); return; }
-    const b = e.target.closest(".nstp");
-    if (b){
-      const S = sched(), n = +b.dataset.n, ni = Math.max(0, Math.min(idx + n, S.length - 1));
-      idx = ni; msg = "";
-      if (anchor && n < 0 && S[ni].week <= anchor.week){   // back to where the what-ifs began: reset everything and return to that team
-        NFLR.draft = {}; const s = anchor.start, wk = anchor.week; anchor = null;
-        team = s; q.value = `${TEAM[s].city} ${TEAM[s].nick}`; idx = sched().findIndex(x => x.week === wk); if (idx < 0) idx = 0;
-        msg = "What-ifs cleared.";
-      }
-      draw();
-    }
-  });
-  // backup: copy saved results as text, or paste them back in
-  const bk = $("#nflbk"), bkm = $("#nflbkmsg"), load = $("#nflload");
-  $("#nflexp").addEventListener("click", () => {
-    bk.style.display = "block"; load.style.display = "none"; bk.value = JSON.stringify(NFLR.saved); bk.select();
-    let ok = false; try { navigator.clipboard.writeText(bk.value); ok = true; } catch (e) {}
-    bkm.textContent = ok ? "Copied. Paste it somewhere safe (Notes, a message to yourself)." : "Select all and copy this text.";
-  });
-  $("#nflimp").addEventListener("click", () => { bk.style.display = "block"; load.style.display = "inline-block"; bk.value = ""; bkm.textContent = "Paste your backup, then tap Load."; });
-  load.addEventListener("click", () => {
-    try {
-      const o = JSON.parse(bk.value.trim() || "{}"); let n = 0;
-      for (const k in o){
-        const m = /^(\d+)\|([A-Z]+)-([A-Z]+)$/.exec(k), v = o[k];
-        const ok = m && NFL_SCHEDULES[m[2]] && NFL_SCHEDULES[m[2]].some(g => !g.bye && g.week === +m[1] && g.opp === m[3]) && (v === null || v === "T" || v === m[2] || v === m[3]);
-        if (!ok) throw new Error("bad entry " + k);
-        n++;
-      }
-      NFLR.saved = o; NFLR.draft = {};
-      try { localStorage.setItem("nflResultsV1", JSON.stringify(o)); } catch (e) {}
-      bkm.textContent = "Loaded " + n + " results."; bk.style.display = load.style.display = "none"; draw();
-    } catch (err) { bkm.textContent = "That backup text didn't look right. Nothing was changed."; }
+    const b = e.target.closest(".nstp"); if (b){ idx += +b.dataset.n; msg = ""; draw(); }
   });
   // team arrows: step through the teams alphabetically by city (Arizona first), wrapping around at both ends
   $("#nflrow").addEventListener("click", e => {
