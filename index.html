@@ -1561,6 +1561,7 @@ const nflCardHTML = `<div class="card tool" id="nfl">
 function wireNFL(){
   const q = $("#nflq"), sug = $("#nflsug"), out = $("#nflout");
   let team = null, idx = 0, msg = "";
+  let anchor = null;      // "follow" mode: {week, start} = week of the first what-if win/loss, and the team you were viewing then
   const sched = () => (NFL_SCHEDULES[team] || []).slice().sort((a, b) => a.week - b.week);
 
   function draw(){
@@ -1600,14 +1601,15 @@ function wireNFL(){
       resBtns = `<div class="nfl-res">${b(left.abbr, left.nick + " won")}${b("T", "Tie")}${b(right.abbr, right.nick + " won")}</div>`;
     }
     const nd = Object.keys(NFLR.draft).length;
-    const note = nd ? `<div class="nfl-sub nfl-hyp">What-if: ${nd} unsaved. Tap Save (top right) to keep, Discard to undo.</div>` : (msg ? `<div class="nfl-sub">${msg}</div>` : "");
+    const fol = anchor ? ` Following the ${T.nick}: stepping back to week ${anchor.week} clears the what-ifs.` : "";
+    const note = nd ? `<div class="nfl-sub nfl-hyp">What-if: ${nd} unsaved. Tap Save (top right) to keep, Discard to undo.${fol}</div>` : (msg ? `<div class="nfl-sub">${msg}</div>` : "");
     out.innerHTML = `<div class="nfl-top">
       <div class="stp-g"><button type="button" class="nstp" data-n="-1" aria-label="Previous week">&lt;</button><span>Week ${g.week}${tag}</span><button type="button" class="nstp" data-n="1" aria-label="Next week">&gt;</button></div>
       <div class="nfl-act"><button type="button" class="nreset" ${nd ? "" : "disabled"}>Discard</button><button type="button" class="nsave" ${nd ? "" : "disabled"}>Save${nd ? " (" + nd + ")" : ""}</button></div></div>` + body + resBtns + note;
   }
 
   function pick(a){
-    team = a; q.value = `${TEAM[a].city} ${TEAM[a].nick}`; sug.style.display = "none"; q.blur();
+    team = a; anchor = null; q.value = `${TEAM[a].city} ${TEAM[a].nick}`; sug.style.display = "none"; q.blur();
     const S = sched(), next = S.findIndex(x => !x.bye && !resultFor(a, x));   // start at the next unplayed game
     idx = next >= 0 ? next : Math.max(0, S.length - 1);
     draw();
@@ -1626,15 +1628,30 @@ function wireNFL(){
     if (r){                                              // what-if result for the game on screen
       const g = sched()[idx], k = gKey(g.week, team, g.opp), v = winnerOf(team, g) === r.dataset.w ? null : r.dataset.w;
       if (v === committedWinner(team, g)) delete NFLR.draft[k]; else NFLR.draft[k] = v;
+      // follow mode: the first win/loss you pick decides which team the week arrows follow from here on
+      if (v && v !== "T" && !anchor){
+        anchor = {week: g.week, start: team};
+        if (v !== team){ team = v; q.value = `${TEAM[v].city} ${TEAM[v].nick}`; idx = sched().findIndex(x => x.week === g.week); }
+      }
       msg = ""; draw(); return;
     }
     if (e.target.closest(".nsave")){                     // keep every what-if result
-      Object.assign(NFLR.saved, NFLR.draft); NFLR.draft = {};
+      Object.assign(NFLR.saved, NFLR.draft); NFLR.draft = {}; anchor = null;
       try { localStorage.setItem("nflResultsV1", JSON.stringify(NFLR.saved)); msg = "Saved."; } catch (err) { msg = "Could not save in this browser (results show until you reload)."; }
       draw(); return;
     }
-    if (e.target.closest(".nreset")){ NFLR.draft = {}; msg = ""; draw(); return; }
-    const b = e.target.closest(".nstp"); if (b){ idx += +b.dataset.n; msg = ""; draw(); }
+    if (e.target.closest(".nreset")){ NFLR.draft = {}; anchor = null; msg = ""; draw(); return; }
+    const b = e.target.closest(".nstp");
+    if (b){
+      const S = sched(), n = +b.dataset.n, ni = Math.max(0, Math.min(idx + n, S.length - 1));
+      idx = ni; msg = "";
+      if (anchor && n < 0 && S[ni].week <= anchor.week){   // back to where the what-ifs began: reset everything and return to that team
+        NFLR.draft = {}; const s = anchor.start, wk = anchor.week; anchor = null;
+        team = s; q.value = `${TEAM[s].city} ${TEAM[s].nick}`; idx = sched().findIndex(x => x.week === wk); if (idx < 0) idx = 0;
+        msg = "What-ifs cleared.";
+      }
+      draw();
+    }
   });
   // backup: copy saved results as text, or paste them back in
   const bk = $("#nflbk"), bkm = $("#nflbkmsg"), load = $("#nflload");
