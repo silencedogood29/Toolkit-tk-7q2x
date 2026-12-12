@@ -167,6 +167,7 @@ td:last-child{word-break:break-all;font-variant-numeric:tabular-nums}
 .ufn{color:var(--text);font-weight:700}
 .uf-rec{font-size:.85rem;color:var(--muted);font-variant-numeric:tabular-nums;min-height:1.2em}
 .uf-rec i{font-style:normal}
+.uf-bd{font-size:.9rem;font-weight:700;color:var(--text);font-variant-numeric:tabular-nums}
 .uf-ko{font-size:.8rem;color:var(--gold);font-variant-numeric:tabular-nums}
 .uf-rec b{color:var(--good)}
 .uf-x{align-self:center;color:var(--muted);font-size:.95rem;padding-top:.3rem}
@@ -1975,7 +1976,7 @@ const UFC_KEY = "ufcCardV1";
 const UFC = {date: "", fights: []};      // fight: {id, sec:"p"|"m", edit, a:{n,b,r}, b:{n,b,r}, saved:""|"a"|"b"|"d", draft?}
 let ufcSeq = 1, ufcDel = 0, ufcNew = false;
 const ufcEsc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const ufcSide = x => ({n: String((x && x.n) || "").slice(0, 60), b: String((x && x.b) || "").slice(0, 20), r: String((x && x.r) || "").slice(0, 20), ko: String((x && x.ko) || "").slice(0, 12), sub: String((x && x.sub) || "").slice(0, 12)});
+const ufcSide = x => ({n: String((x && x.n) || "").slice(0, 60), b: String((x && x.b) || "").slice(0, 20), r: String((x && x.r) || "").slice(0, 20), u: String((x && x.u) || "").slice(0, 20), ko: String((x && x.ko) || "").slice(0, 12), sub: String((x && x.sub) || "").slice(0, 12)});
 function ufcLoad(){
   try{
     const j = JSON.parse(localStorage.getItem(UFC_KEY) || "null");
@@ -2059,25 +2060,22 @@ function ufcSideHTML(f, s, ref, w){
   if (ok){
     const h = ufcShort(b, ref);
     line = `<span class="ufb">(${h.doy}/${h.left})</span> <i>→</i> <span class="ufn">(${h.since}/${h.until})</span>`;
-    extra = `age ${ufcAge(b, ref)}`;
+    extra = `${b.m}/${b.d} · age ${ufcAge(b, ref)}`;
   }
-  let rec = "";
-  if (r.ok){
-    rec = ufcRecStr(r);
-    if (w){ const a = {w: r.w, l: r.l, d: r.d, three: r.three};
-      if (w === "d") a.d++; else if (w === s) a.w++; else a.l++;
-      rec += ` <i>→</i> <b>${ufcRecStr(a)}</b>`; }
-  }
+  const after = q => { if (!w) return ""; const a = {w: q.w, l: q.l, d: q.d, three: q.three};
+    if (w === "d") a.d++; else if (w === s) a.w++; else a.l++; return ` <i>→</i> <b>${ufcRecStr(a)}</b>`; };
+  const rec = r.ok ? ufcRecStr(r) + after(r) : "";
+  const ur = ufcRec(x.u), ufcl = ur.ok ? `<div class="uf-ko">UFC ${ufcRecStr(ur)}${after(ur)}</div>` : "";
   const kp = t => { const n = (String(t || "").match(/\d+/g) || []).slice(0, 2); return n.length ? n.join("-") : ""; };
   const ko = kp(x.ko), sb = kp(x.sub);
   const kos = (ko || sb) ? `<div class="uf-ko">${ko ? "KO " + ko : ""}${ko && sb ? " · " : ""}${sb ? "SUB " + sb : ""}</div>` : "";
   const cls = w === s ? " win" : (w && w !== "d" ? " lose" : "");
-  return `<div class="uf-side${cls}"><div class="uf-name">${ufcEsc(nm)}</div><div class="uf-short">${line}</div><div class="uf-rec">${rec}${rec && extra ? " · " : ""}${extra}</div>${kos}</div>`;
+  return `<div class="uf-side${cls}"><div class="uf-name">${ufcEsc(nm)}</div>${extra ? `<div class="uf-bd">${extra}</div>` : ""}<div class="uf-short">${line}</div><div class="uf-rec">${rec}</div>${ufcl}${kos}</div>`;
 }
 function ufcEditHTML(f, s){
   const x = f[s], lab = s === "a" ? "Fighter A" : "Fighter B";
   const inp = (k, ph, mode) => `<input class="uf-in" ${k === "b" ? `data-raw="${ufcRawOf(x.b)}"` : ""} data-id="${f.id}" data-s="${s}" data-k="${k}" value="${ufcEsc(x[k])}" placeholder="${ph}" ${mode ? `inputmode="${mode}"` : ""} autocomplete="off" spellcheck="false">`;
-  return `<div class="uf-edit"><div class="uf-lab">${lab}</div>${inp("n", "Name")}${inp("b", "Birthday M/D/YY", "numeric")}${inp("r", "Record 11-4", "numeric")}${inp("ko", "KOs 7-1 (W-L)", "numeric")}${inp("sub", "Subs 3-0 (W-L)", "numeric")}</div>`;
+  return `<div class="uf-edit"><div class="uf-lab">${lab}</div>${inp("n", "Name")}${inp("b", "Birthday M/D/YY", "numeric")}${inp("r", "Record 11-4", "numeric")}${inp("u", "UFC record 8-2", "numeric")}${inp("ko", "KOs 7-1 (W-L)", "numeric")}${inp("sub", "Subs 3-0 (W-L)", "numeric")}</div>`;
 }
 function ufcFightHTML(f, label, i, n){
   const ref = ufcRef(), w = ufcEff(f), hyp = f.draft !== undefined;
