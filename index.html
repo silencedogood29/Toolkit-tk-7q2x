@@ -134,6 +134,45 @@ td:last-child{word-break:break-all;font-variant-numeric:tabular-nums}
   .layout{padding:12px}
   #num,.dateinp{font-size:1.5rem}
 }
+/* UFC tab */
+.tabs{flex-wrap:wrap;gap:6px}
+.tab{padding:8px 12px;font-size:.9rem}
+.uf-short{font-size:.84rem!important}
+.uf-top{display:flex;align-items:flex-end;gap:10px;justify-content:space-between}
+.uf-dw{flex:1;min-width:0;max-width:240px}
+.gem-input.bad,.uf-in.bad{border-color:#e5594f}
+.uf-tally{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}
+.uf-tally div{background:var(--panel2);border:1px solid var(--line);border-radius:10px;text-align:center;padding:4px 2px}
+.uf-tally small{display:block;color:var(--muted);font-size:.7rem}
+.uf-tally b{font-size:1.4rem;color:var(--good);font-variant-numeric:tabular-nums}
+.uf-note{font-size:.72rem;color:var(--muted);margin-top:6px;text-align:center}
+.uf-sec{display:flex;justify-content:space-between;align-items:center;margin:14px 2px 6px;font-size:.8rem;font-weight:700;letter-spacing:.12em;color:var(--gold)}
+.uf-fight{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:8px 12px 10px;margin-bottom:8px}
+.uf-head{display:flex;justify-content:space-between;align-items:center;gap:6px}
+.uf-tag{font-size:.72rem;font-weight:700;letter-spacing:.1em;color:var(--gold);white-space:nowrap}
+.uf-tools{display:flex;gap:4px}
+.ufb2{border-radius:999px;border:1px solid var(--line);background:var(--panel2);color:var(--muted);font-size:.68rem;padding:2px 9px}
+.ufb2[disabled]{opacity:.3}
+.ufb2.add{border-color:var(--gold-d);color:var(--good)}
+.ufb2.del{color:#e5594f}
+.uf-vs{display:grid;grid-template-columns:1fr auto 1fr;gap:4px;align-items:start;margin-top:6px}
+.uf-vs.edit{grid-template-columns:1fr 1fr;gap:8px}
+.uf-side{text-align:center;min-width:0}
+.uf-side.lose{opacity:.55}
+.uf-side.win .uf-name{color:var(--good)}
+.uf-name{font-size:1.15rem;font-weight:700;line-height:1.25;overflow-wrap:anywhere}
+.uf-short{font-size:.88rem;font-variant-numeric:tabular-nums;margin-top:1px}
+.uf-short i{font-style:normal;color:var(--muted)}
+.ufb{color:var(--muted)}
+.ufn{color:var(--text);font-weight:700}
+.uf-rec{font-size:.85rem;color:var(--muted);font-variant-numeric:tabular-nums;min-height:1.2em}
+.uf-rec i{font-style:normal}
+.uf-rec b{color:var(--good)}
+.uf-x{align-self:center;color:var(--muted);font-size:.95rem;padding-top:.3rem}
+.uf-lab{font-size:.72rem;color:var(--muted);margin-bottom:3px}
+.uf-in{width:100%;min-width:0;margin-bottom:5px;font-size:.95rem;padding:7px 9px;border-radius:10px;background:var(--bg);color:var(--text);border:1px solid var(--gold-d)}
+.uf-in::placeholder{color:#6c604f}
+.uf-foot{margin-top:12px;text-align:center}
 </style>
 </head>
 <body>
@@ -149,6 +188,7 @@ td:last-child{word-break:break-all;font-variant-numeric:tabular-nums}
 <div class="layout">
   <div class="tabs">
     <button class="tab active" data-id="numprops">Number Properties</button>
+    <button class="tab" data-id="ufc">UFC</button>
     <button class="tab" data-id="winpct">Win Percentage</button>
   </div>
   <main id="view"></main>
@@ -379,7 +419,7 @@ function renderDateInfo(){
     `${D * D} <i>=</i> ${D}²`,
   ].filter(c => !/→\s*$/.test(c));
   el.innerHTML =
-    `<div>${dateInfoGame ? `<button type="button" class="dtog">${follow ? "Today" : "Game"}</button>` : ""}${p2(M)}/${p2(D)}/${p2(yy)} <i>(${ordinal(doy)} · ${yearLen - doy} left)${follow ? ` · Wk ${dateInfoGame.week}${dateInfoGame.tbd ? " TBD" : ""}` : ""}</i></div>` +
+    `<div>${dateInfoGame ? `<button type="button" class="dtog">${follow ? "Today" : (dateInfoGame.btn || "Game")}</button>` : ""}${p2(M)}/${p2(D)}/${p2(yy)} <i>(${ordinal(doy)} · ${yearLen - doy} left)${follow ? ` · ${dateInfoGame.label || "Wk " + dateInfoGame.week}${dateInfoGame.tbd ? " TBD" : ""}` : ""}</i></div>` +
     `<div>${chunks.map(c => `<span>${c}</span>`).join(" <i>·</i> ")}</div>` +
     `<div><i>Numerology:</i> ${num.join(" <i>/</i> ")}</div>`;
 }
@@ -1927,9 +1967,208 @@ function renderWinPct(box){
   }
 }
 
+/* ===================== UFC tab ===================== */
+/* Fighter info is typed in by hand and kept on this phone (localStorage "ufcCardV1").
+   Winner taps are what-ifs (dashed) until you press Save. */
+const UFC_KEY = "ufcCardV1";
+const UFC = {date: "", fights: []};      // fight: {id, sec:"p"|"m", edit, a:{n,b,r}, b:{n,b,r}, saved:""|"a"|"b"|"d", draft?}
+let ufcSeq = 1, ufcDel = 0, ufcNew = false;
+const ufcEsc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const ufcSide = x => ({n: String((x && x.n) || "").slice(0, 60), b: String((x && x.b) || "").slice(0, 20), r: String((x && x.r) || "").slice(0, 20)});
+function ufcLoad(){
+  try{
+    const j = JSON.parse(localStorage.getItem(UFC_KEY) || "null");
+    if (j && Array.isArray(j.fights)){
+      UFC.date = String(j.date || "").slice(0, 20);
+      UFC.fights = j.fights.slice(0, 60).map(f => ({id: ufcSeq++, sec: f.sec === "m" ? "m" : "p", edit: false,
+        a: ufcSide(f.a), b: ufcSide(f.b), saved: ["a","b","d"].includes(f.saved) ? f.saved : ""}));
+    }
+  }catch(e){}
+}
+function ufcSave(){
+  try{ localStorage.setItem(UFC_KEY, JSON.stringify({date: UFC.date, fights: UFC.fights.map(f => ({sec: f.sec, a: f.a, b: f.b, saved: f.saved}))})); }catch(e){}
+}
+ufcLoad();
+
+/* ---- dates ---- */
+function ufcParse(t, birth){                       // "1/20/86", "1-20-1986", "01201986" -> {y,m,d} or null
+  t = String(t || "").trim();
+  const m = t.match(/^(\d{1,2})[\/\-. ]+(\d{1,2})[\/\-. ]+(\d{4}|\d{2})$/) || t.match(/^(\d{2})(\d{2})(\d{4}|\d{2})$/);
+  if (!m) return null;
+  const mo = +m[1], d = +m[2]; let y = +m[3];
+  if (m[3].length === 2) y = (birth && y > new Date().getFullYear() % 100) ? 1900 + y : 2000 + y;
+  const dt = new Date(Date.UTC(y, mo - 1, d));
+  if (y < 1900 || dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d) return null;
+  return {y, m: mo, d};
+}
+const ufcLeap = y => (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+const ufcDays = (a, b) => Math.round((Date.UTC(b.y, b.m - 1, b.d) - Date.UTC(a.y, a.m - 1, a.d)) / 864e5);
+const ufcBday = (b, y) => (b.m === 2 && b.d === 29 && !ufcLeap(y)) ? {y, m: 3, d: 1} : {y, m: b.m, d: b.d};   // Feb 29 -> Mar 1 in common years
+function ufcRef(){ return ufcParse(UFC.date, false) || (() => { const t = new Date(); return {y: t.getFullYear(), m: t.getMonth() + 1, d: t.getDate()}; })(); }
+function ufcAge(b, ref){ let a = ref.y - b.y; if (ufcDays(ufcBday(b, ref.y), ref) < 0) a--; return a; }
+function ufcShort(b, ref){
+  const doy = ufcDays({y: b.y, m: 1, d: 1}, b) + 1, left = (ufcLeap(b.y) ? 366 : 365) - doy;
+  let last = ufcBday(b, ref.y); if (ufcDays(last, ref) < 0) last = ufcBday(b, ref.y - 1);
+  return {doy, left, since: ufcDays(last, ref), until: ufcDays(ref, ufcBday(b, last.y + 1))};
+}
+function ufcRec(t){
+  const n = (String(t || "").match(/\d+/g) || []).slice(0, 3).map(Number);
+  return {ok: n.length >= 2, w: n[0] || 0, l: n[1] || 0, d: n[2] || 0, three: n.length > 2};
+}
+const ufcRecStr = r => `${r.w}-${r.l}${(r.three || r.d) ? "-" + r.d : ""}`;
+const ufcEff = f => f.draft !== undefined ? f.draft : f.saved;
+
+/* ---- the four running tallies: age / career fights / birth day-of-month / career wins (all measured after the win) ---- */
+function ufcTally(pick){
+  const ref = ufcRef(), t = {age: 0, fights: 0, bday: 0, wins: 0}; let decided = 0, miss = 0;
+  for (const f of UFC.fights){
+    const w = pick(f); if (!w) continue; decided++;
+    if (w === "d") continue;
+    const x = f[w], b = ufcParse(x.b, true), r = ufcRec(x.r);
+    if (b && ufcDays(b, ref) >= 0){ t.age += ufcAge(b, ref); t.bday += b.d; } else miss++;
+    if (r.ok){ t.fights += r.w + r.l + r.d + 1; t.wins += r.w + 1; } else miss++;
+  }
+  return {t, decided, miss};
+}
+
+/* ---- drawing ---- */
+function ufcOrder(){ return UFC.fights.filter(f => f.sec === "p").concat(UFC.fights.filter(f => f.sec === "m")); }
+function ufcSideHTML(f, s, ref, w){
+  const x = f[s], nm = x.n.trim() || (s === "a" ? "Fighter A" : "Fighter B");
+  const b = ufcParse(x.b, true), ok = b && ufcDays(b, ref) >= 0, r = ufcRec(x.r);
+  let line = `<span class="muted">add birthday</span>`, extra = "";
+  if (ok){
+    const h = ufcShort(b, ref);
+    line = `<span class="ufb">(${h.doy}/${h.left})</span> <i>→</i> <span class="ufn">(${h.since}/${h.until})</span>`;
+    extra = `age ${ufcAge(b, ref)}`;
+  }
+  let rec = "";
+  if (r.ok){
+    rec = ufcRecStr(r);
+    if (w){ const a = {w: r.w, l: r.l, d: r.d, three: r.three};
+      if (w === "d") a.d++; else if (w === s) a.w++; else a.l++;
+      rec += ` <i>→</i> <b>${ufcRecStr(a)}</b>`; }
+  }
+  const cls = w === s ? " win" : (w && w !== "d" ? " lose" : "");
+  return `<div class="uf-side${cls}"><div class="uf-name">${ufcEsc(nm)}</div><div class="uf-short">${line}</div><div class="uf-rec">${rec}${rec && extra ? " · " : ""}${extra}</div></div>`;
+}
+function ufcEditHTML(f, s){
+  const x = f[s], lab = s === "a" ? "Fighter A" : "Fighter B";
+  const inp = (k, ph, mode) => `<input class="uf-in" data-id="${f.id}" data-s="${s}" data-k="${k}" value="${ufcEsc(x[k])}" placeholder="${ph}" ${mode ? `inputmode="${mode}"` : ""} autocomplete="off" spellcheck="false">`;
+  return `<div class="uf-edit"><div class="uf-lab">${lab}</div>${inp("n", "Name")}${inp("b", "Birthday M/D/YY", "numeric")}${inp("r", "Record 11-4", "numeric")}</div>`;
+}
+function ufcFightHTML(f, label, i, n){
+  const ref = ufcRef(), w = ufcEff(f), hyp = f.draft !== undefined;
+  const nmA = f.a.n.trim() || "Fighter A", nmB = f.b.n.trim() || "Fighter B";
+  const btn = (v, t) => `<button type="button" class="rbtn ufw${w === v ? " on" : ""}${w === v && hyp ? " hyp" : ""}" data-id="${f.id}" data-w="${v}">${t}</button>`;
+  const body = f.edit
+    ? `<div class="uf-vs edit">${ufcEditHTML(f, "a")}${ufcEditHTML(f, "b")}</div>`
+    : `<div class="uf-vs">${ufcSideHTML(f, "a", ref, w)}<div class="uf-x">vs</div>${ufcSideHTML(f, "b", ref, w)}</div>`;
+  return `<div class="uf-fight"><div class="uf-head"><span class="uf-tag">${label}</span><span class="uf-tools">` +
+    `<button type="button" class="ufb2" data-act="up" data-id="${f.id}"${i === 0 ? " disabled" : ""}>↑</button>` +
+    `<button type="button" class="ufb2" data-act="down" data-id="${f.id}"${i === n - 1 ? " disabled" : ""}>↓</button>` +
+    `<button type="button" class="ufb2" data-act="edit" data-id="${f.id}">${f.edit ? "Done" : "Edit"}</button>` +
+    `<button type="button" class="ufb2 del" data-act="del" data-id="${f.id}">${ufcDel === f.id ? "Tap again" : "Delete"}</button></span></div>` +
+    body +
+    (f.edit ? "" : `<div class="nfl-res">${btn("a", ufcEsc(nmA) + " won")}${btn("d", "Draw/NC")}${btn("b", ufcEsc(nmB) + " won")}</div>`) + `</div>`;
+}
+function ufcRenderFights(){
+  const el = document.getElementById("uffights"); if (!el) return;
+  const all = ufcOrder(), main = all.filter(f => f.sec === "m"), pre = all.filter(f => f.sec === "p");
+  const sec = (key, title, list, startNo) => {
+    const rows = list.map((f, i) => {
+      let label = "Fight " + (startNo + i);
+      if (key === "m"){ if (i === list.length - 1) label = "MAIN EVENT"; else if (i === list.length - 2 && list.length > 1) label = "CO-MAIN"; }
+      return ufcFightHTML(f, label, i, list.length);
+    }).join("") || `<div class="msg">No fights yet.</div>`;
+    return `<div class="uf-sec"><span>${title}</span><button type="button" class="ufb2 add" data-act="add" data-sec="${key}">+ Fight</button></div>${rows}`;
+  };
+  el.innerHTML = sec("p", "PRELIMS", pre, 1) + sec("m", "MAIN CARD", main, pre.length + 1) +
+    `<div class="uf-foot"><button type="button" class="nreset" id="ufnew">${ufcNew ? "Tap again to clear everything" : "New card"}</button></div>`;
+}
+function ufcRenderTally(){
+  const el = document.getElementById("uftally"); if (!el) return;
+  const eff = ufcTally(ufcEff), drafts = UFC.fights.filter(f => f.draft !== undefined).length, t = eff.t;
+  const cell = (k, v) => `<div><small>${k}</small><b>${v}</b></div>`;
+  let note = `${eff.decided} of ${UFC.fights.length} decided`;
+  if (drafts){ const s = ufcTally(f => f.saved).t; note += ` · ${drafts} what-if · saved: ${s.age} / ${s.fights} / ${s.bday} / ${s.wins}`; }
+  if (eff.miss) note += ` · ${eff.miss} missing info`;
+  el.innerHTML = `<div class="uf-tally">${cell("Age", t.age)}${cell("Fights", t.fights)}${cell("Bday", t.bday)}${cell("Wins", t.wins)}</div><div class="uf-note">${note}</div>`;
+  const sv = document.getElementById("ufsave"), rs = document.getElementById("ufreset");
+  if (sv){ sv.textContent = "Save" + (drafts ? ` (${drafts})` : ""); sv.disabled = !drafts; }
+  if (rs) rs.disabled = !drafts;
+}
+function ufcSyncDateInfo(){
+  const d = ufcParse(UFC.date, false), had = !!dateInfoGame;
+  dateInfoGame = d ? {y: d.y, m: d.m, d: d.d, label: "Card", btn: "Card"} : null;
+  if (!d) dateInfoToday = false; else if (!had) dateInfoToday = true;      // default stays on today's date
+  renderDateInfo();
+}
+
+function renderUFC(box){
+  box.innerHTML = `<div class="card tool uf-ctl"><div class="uf-top"><div class="uf-dw"><label class="dlabel" for="ufdate">Card date</label><input class="gem-input" id="ufdate" value="${ufcEsc(UFC.date)}" placeholder="Today  (or M/D/YY)" inputmode="numeric" autocomplete="off"></div>` +
+    `<div class="nfl-act"><button type="button" class="nreset" id="ufreset">Reset</button><button type="button" class="nsave" id="ufsave">Save</button></div></div><div id="uftally"></div></div>` +
+    dateInfoCardHTML + `<div id="uffights"></div>`;
+  dateInfoGame = null; dateInfoToday = false; dateInfoKey = ""; dateInfoTick();
+  $("#dinfo").addEventListener("click", e => { if (e.target.closest(".dtog")){ dateInfoToday = !dateInfoToday; renderDateInfo(); } });
+  ufcSyncDateInfo(); ufcRenderFights(); ufcRenderTally();
+  const find = id => UFC.fights.find(f => f.id === +id);
+  box.addEventListener("input", e => {
+    const t = e.target;
+    if (t.id === "ufdate"){
+      UFC.date = t.value; t.classList.toggle("bad", !!t.value.trim() && !ufcParse(t.value, false));
+      ufcSave(); ufcSyncDateInfo(); ufcRenderFights(); ufcRenderTally(); return;
+    }
+    if (t.classList.contains("uf-in")){
+      const f = find(t.dataset.id); if (!f) return;
+      f[t.dataset.s][t.dataset.k] = t.value;
+      if (t.dataset.k === "b") t.classList.toggle("bad", !!t.value.trim() && !ufcParse(t.value, true));
+      if (t.dataset.k === "n"){ /* names show on the winner buttons after Done */ }
+      ufcSave(); ufcRenderTally();
+    }
+  });
+  box.addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    const keepDel = b.dataset.act === "del", keepNew = b.id === "ufnew";
+    const wasDel = ufcDel, wasNew = ufcNew;
+    if (!keepDel) ufcDel = 0; if (!keepNew) ufcNew = false;
+    if (b.id === "ufsave"){
+      for (const f of UFC.fights) if (f.draft !== undefined){ f.saved = f.draft; delete f.draft; }
+      ufcSave(); ufcRenderFights(); ufcRenderTally(); return;
+    }
+    if (b.id === "ufreset"){ for (const f of UFC.fights) delete f.draft; ufcRenderFights(); ufcRenderTally(); return; }
+    if (b.id === "ufnew"){
+      if (wasNew){ UFC.fights = []; UFC.date = ""; ufcNew = false; $("#ufdate").value = ""; $("#ufdate").classList.remove("bad"); ufcSave(); ufcSyncDateInfo(); }
+      else ufcNew = true;
+      ufcRenderFights(); ufcRenderTally(); return;
+    }
+    if (b.classList.contains("ufw")){
+      const f = find(b.dataset.id); if (!f) return;
+      const v = b.dataset.w, cur = ufcEff(f), nv = cur === v ? "" : v;
+      if (nv === f.saved) delete f.draft; else f.draft = nv;
+      ufcRenderFights(); ufcRenderTally(); return;
+    }
+    const act = b.dataset.act; if (!act) return;
+    if (act === "add"){
+      UFC.fights.push({id: ufcSeq++, sec: b.dataset.sec, edit: true, a: ufcSide(), b: ufcSide(), saved: ""});
+      ufcSave();
+    } else {
+      const f = find(b.dataset.id); if (!f) return;
+      if (act === "edit") f.edit = !f.edit;
+      else if (act === "del"){ if (wasDel === f.id){ UFC.fights = UFC.fights.filter(x => x !== f); ufcDel = 0; ufcSave(); } else ufcDel = f.id; }
+      else {
+        const same = UFC.fights.filter(x => x.sec === f.sec), i = same.indexOf(f), o = same[i + (act === "up" ? -1 : 1)];
+        if (o){ const p = UFC.fights.indexOf(f), q = UFC.fights.indexOf(o); [UFC.fights[p], UFC.fights[q]] = [o, f]; ufcSave(); }
+      }
+    }
+    ufcRenderFights(); ufcRenderTally();
+  });
+}
+
 /* ===================== Tool registry ===================== */
 const TOOLS = {
   numprops:{title:"Number Properties", render:renderNumPropsPage, live:true},
+  ufc:{title:"UFC", render:renderUFC},
   winpct:{title:"Win Percentage Calculator", render:renderWinPct},
 };
 
