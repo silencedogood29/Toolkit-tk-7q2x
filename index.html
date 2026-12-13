@@ -92,6 +92,8 @@ button{font:inherit;cursor:pointer}
 .nfl-cur{font-size:.95rem;font-weight:700;color:var(--text);font-variant-numeric:tabular-nums}
 .nfl-cur .nfl-ha{color:var(--muted);font-weight:400}
 .nfl-at{font-size:1.1rem;color:var(--muted);align-self:center;padding-top:1.1rem}
+.nfl-league{margin-top:14px;padding:9px 0 3px;border-top:1px solid var(--line);text-align:center;font-size:1rem;color:var(--muted)}
+.nfl-league b{color:var(--good);font-size:1.15rem;font-variant-numeric:tabular-nums;margin-left:4px}
 .nfl-sub{font-size:.8rem;color:var(--muted);text-align:center;margin-top:2px}
 .wg{color:#4cc36a}
 .wr{color:#e5594f}
@@ -1786,11 +1788,13 @@ function wireNFL(){
       resBtns = `<div class="nfl-res">${b(left.abbr, left.nick + " won")}${b("T", "Tie")}${b(right.abbr, right.nick + " won")}</div>`;
     }
     const nd = Object.keys(NFLR.draft).length;
+    const lg = [0, 0, 0]; for (const [a] of NFL_TEAMS){ const h = seasonRec(a).home; lg[0] += h[0]; lg[1] += h[1]; lg[2] += h[2]; }   // every team's home record added up = the league-wide home record
+    const league = `<div class="nfl-league"><span>League home record</span> <b>${recStr(lg)}</b></div>`;
     const fol = anchor ? ` Following the ${T.nick}. To follow a different team, pick a winner in week ${anchor.week} or earlier.` : "";
     const note = nd ? `<div class="nfl-sub nfl-hyp">What-if: ${nd} unsaved. Tap Save (top right) to keep, Reset to undo.${fol}</div>` : (msg ? `<div class="nfl-sub">${msg}</div>` : "");
     out.innerHTML = `<div class="nfl-top">
       <div class="stp-g"><button type="button" class="nstp" data-n="-1" aria-label="Previous week">&lt;</button><span>Week ${g.week}${tag}</span><button type="button" class="nstp" data-n="1" aria-label="Next week">&gt;</button></div>
-      <div class="nfl-act"><button type="button" class="nreset" ${nd || anchor ? "" : "disabled"}>Reset</button><button type="button" class="nsave" ${nd ? "" : "disabled"}>Save${nd ? " (" + nd + ")" : ""}</button></div></div>` + body + resBtns + note;
+      <div class="nfl-act"><button type="button" class="nreset" ${nd || anchor ? "" : "disabled"}>Reset</button><button type="button" class="nsave" ${nd ? "" : "disabled"}>Save${nd ? " (" + nd + ")" : ""}</button></div></div>` + body + resBtns + league + note;
     setDateInfo(dt);
   }
 
