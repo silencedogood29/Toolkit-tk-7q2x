@@ -31,6 +31,11 @@ button{font:inherit;cursor:pointer}
 .dateinp{color-scheme:dark;min-height:3.4rem;min-width:0}
 .dlabel{display:block;font-size:.85rem;color:var(--muted);margin-bottom:4px}
 .incl{color:var(--muted)}
+.drep{margin-top:10px;padding-top:6px;border-top:1px solid var(--line);font-size:.8rem;line-height:1.55;font-variant-numeric:tabular-nums}
+.drep i{font-style:normal;color:var(--muted)}
+.drep .g{color:#4cc36a}
+.drep span{white-space:nowrap}
+.drep div+div{margin-bottom:4px}
 .dres{margin-top:14px}
 .dwrap{position:relative}
 .nbd-h td{border-top:2px solid var(--gold-d);color:var(--gold)}
@@ -1869,7 +1874,39 @@ function spanRows(a, b){
   return row("Total days", r => fmt(r.days) + "d") + row("Weeks & days", r => `${fmt(r.weeks)}w${r.wd}d`) + row("Months & days", r => `${fmt(r.months)}m${r.md}d`);
 }
 
+/* Number report under the Date to Date results: prime / composite / triangular / Fibonacci / square matches */
+function repProps(list){                          // list of integers -> Map n -> "19th prime, 10th tri ..."
+  const mx = Math.max(2, ...list), isP = new Uint8Array(mx + 1).fill(1), pi = new Int32Array(mx + 1);
+  isP[0] = isP[1] = 0;
+  for (let i = 2; i * i <= mx; i++) if (isP[i]) for (let j = i * i; j <= mx; j += i) isP[j] = 0;
+  for (let i = 2; i <= mx; i++) pi[i] = pi[i - 1] + isP[i];
+  const fib = []; for (let a = 1, b = 2; a <= mx; [a, b] = [b, a + b]) fib.push(a);       // 1,2,3,5,8,... (F2 onward)
+  const out = new Map();
+  for (const n of list){
+    if (n < 2 || out.has(n)) continue;
+    const t = [];
+    t.push(isP[n] ? `${ordinal(pi[n])} prime` : `${ordinal(n - pi[n] - 1)} comp`);
+    const k = Math.round((Math.sqrt(8 * n + 1) - 1) / 2); if (k * (k + 1) / 2 === n && k >= 2) t.push(`${ordinal(k)} tri`);
+    const f = fib.indexOf(n); if (f >= 0 && n >= 2) t.push(`${ordinal(f + 2)} fib`);
+    const r = Math.round(Math.sqrt(n)); if (r * r === n) t.push(`${r}²`);
+    out.set(n, t.join(", "));
+  }
+  return out;
+}
+function repLine(a, b){                            // span first, then the start+end-counted values (in parentheses)
+  const s = dateSpan(a, b, false), t = dateSpan(a, b, true);
+  const mk = r => [[r.days, "d"], [r.weeks, "w"], [r.wd, "d"], [r.months, "m"], [r.md, "d"]];
+  const items = [], seen = new Set();
+  for (const [r, inc] of [[s, false], [t, true]]) for (const [n, u] of mk(r)){
+    const key = n + u; if (seen.has(key)) continue; seen.add(key); items.push([n, u, inc]);
+  }
+  const props = repProps(items.map(x => x[0]));
+  return items.filter(x => props.has(x[0])).map(([n, u, inc]) =>
+    `<span class="g">${inc ? "(" : ""}${fmt(n)}${u}${inc ? ")" : ""} <i>=</i> ${props.get(n)}</span>`).join(" <i>·</i> ");
+}
+
 // NBD: next birthday after the end date; the top date's month/day is the birthday
+let nbdTarget = "";
 function nextBdayRows(v1, v2){
   const [, bm, bd] = v1.split("-").map(Number), [ey, em, ed] = v2.split("-").map(Number);
   const at = y => [y, bm, Math.min(bd, new Date(Date.UTC(y, bm, 0)).getUTCDate())];   // Feb 29 -> Feb 28
@@ -1877,6 +1914,7 @@ function nextBdayRows(v1, v2){
   if (Date.UTC(y, m-1, d) <= Date.UTC(ey, em-1, ed)) [y, m, d] = at(ey + 1);
   const pad = n => String(n).padStart(2, "0");
   const nx = `${String(y).padStart(4,"0")}-${pad(m)}-${pad(d)}`;
+  nbdTarget = nx;
   return `<tr class="nbd-h"><td colspan="2">Next Bday</td></tr>` + spanRows(v2, nx);
 }
 
@@ -1930,7 +1968,8 @@ function renderNumPropsPage(box){
     const v1 = $("#d1").value, v2 = $("#d2").value, ok = /^\d{4}-\d\d-\d\d$/;
     if (!ok.test(v1) || !ok.test(v2)){ $("#dout").innerHTML = ""; return; }
     const nbdRows = nextBdayRows(v1, v2);
-    $("#dout").innerHTML = `<table>${spanRows(v1, v2)}${nbdRows}</table>`;
+    $("#dout").innerHTML = `<table>${spanRows(v1, v2)}${nbdRows}</table>` +
+      `<div class="drep"><div><i>Start → End</i></div><div>${repLine(v1, v2)}</div><div><i>Next Bday</i></div><div>${repLine(v2, nbdTarget)}</div></div>`;
   };
   for (const id of ["#d1","#d2"]) for (const ev of ["input","change"]) $(id).addEventListener(ev, upd);
   // < > buttons: an empty field starts from today; month/year steps keep the day within the month
