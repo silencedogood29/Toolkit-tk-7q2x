@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Number Properties</title>
+<meta name="claude:search" content="A dark gold-and-brown personal toolkit: number properties, an NFL matchup and record tracker with what-if results, a date info card with numerology, a date-to-date calculator, a gematria calculator, and a UFC fight card builder with running tallies.">
 <style>
 /* ===== Theme tokens (dark, brown/gold) ===== */
 :root{
@@ -29,6 +30,7 @@ button{font:inherit;cursor:pointer}
 #num::placeholder{color:#6c604f}
 .dateinp{color-scheme:dark;min-height:3.4rem;min-width:0}
 .dlabel{display:block;font-size:.85rem;color:var(--muted);margin-bottom:4px}
+.incl{color:var(--muted)}
 .dres{margin-top:14px}
 .dwrap{position:relative}
 .nbd-h td{border-top:2px solid var(--gold-d);color:var(--gold)}
@@ -1860,6 +1862,13 @@ function wireGematria(){
   document.onselectionchange = () => { if (document.activeElement === g) upd(); };
 }
 
+// Rows for a span: plain span first, then (counting start and end date) in parentheses; w/d/m shorthand
+function spanRows(a, b){
+  const s = dateSpan(a, b, false), t = dateSpan(a, b, true);
+  const row = (lab, f) => `<tr><td>${lab}</td><td>${f(s)} <span class="incl">(${f(t)})</span></td></tr>`;
+  return row("Total days", r => fmt(r.days) + "d") + row("Weeks & days", r => `${fmt(r.weeks)}w${r.wd}d`) + row("Months & days", r => `${fmt(r.months)}m${r.md}d`);
+}
+
 // NBD: next birthday after the end date; the top date's month/day is the birthday
 function nextBdayRows(v1, v2){
   const [, bm, bd] = v1.split("-").map(Number), [ey, em, ed] = v2.split("-").map(Number);
@@ -1867,11 +1876,8 @@ function nextBdayRows(v1, v2){
   let [y, m, d] = at(ey);
   if (Date.UTC(y, m-1, d) <= Date.UTC(ey, em-1, ed)) [y, m, d] = at(ey + 1);
   const pad = n => String(n).padStart(2, "0");
-  const r = dateSpan(v2, `${String(y).padStart(4,"0")}-${pad(m)}-${pad(d)}`, false);   // plain days until, end date not counted
-  return `<tr class="nbd-h"><td colspan="2">Next Bday</td></tr>
-    <tr><td>Total days</td><td>${plural(r.days,"day")}</td></tr>
-    <tr><td>Weeks & days</td><td>${plural(r.weeks,"week")} and ${plural(r.wd,"day")}</td></tr>
-    <tr><td>Months & days</td><td>${plural(r.months,"month")} and ${plural(r.md,"day")}</td></tr>`;
+  const nx = `${String(y).padStart(4,"0")}-${pad(m)}-${pad(d)}`;
+  return `<tr class="nbd-h"><td colspan="2">Next Bday</td></tr>` + spanRows(v2, nx);
 }
 
 // Beside each date: day of the year / days left in that year (e.g. Jan 30, 2026 -> 30/335)
@@ -1923,12 +1929,8 @@ function renderNumPropsPage(box){
     ["d1","d2"].forEach(yearBadge);
     const v1 = $("#d1").value, v2 = $("#d2").value, ok = /^\d{4}-\d\d-\d\d$/;
     if (!ok.test(v1) || !ok.test(v2)){ $("#dout").innerHTML = ""; return; }
-    const r = dateSpan(v1, v2);
     const nbdRows = nextBdayRows(v1, v2);
-    $("#dout").innerHTML = `<table>
-      <tr><td>Total days</td><td>${plural(r.days,"day")}</td></tr>
-      <tr><td>Weeks & days</td><td>${plural(r.weeks,"week")} and ${plural(r.wd,"day")}</td></tr>
-      <tr><td>Months & days</td><td>${plural(r.months,"month")} and ${plural(r.md,"day")}</td></tr>${nbdRows}</table>`;
+    $("#dout").innerHTML = `<table>${spanRows(v1, v2)}${nbdRows}</table>`;
   };
   for (const id of ["#d1","#d2"]) for (const ev of ["input","change"]) $(id).addEventListener(ev, upd);
   // < > buttons: an empty field starts from today; month/year steps keep the day within the month
