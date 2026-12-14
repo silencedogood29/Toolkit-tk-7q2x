@@ -190,6 +190,11 @@ td:last-child{word-break:break-all;font-variant-numeric:tabular-nums}
 .nba-ss{font-size:.8rem;margin-left:6px;color:var(--muted)}
 .nba-ss small{font-size:.7rem}
 .nfl-co{display:block;margin-top:4px;font-size:.78rem;background:var(--panel2);border:1px solid var(--line);border-radius:8px;color:var(--text);padding:3px 6px;width:100%}
+.flt-row{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0}
+.flt{font-size:.72rem;padding:3px 6px;border-radius:7px;border:1px solid var(--line);background:none;color:var(--muted)}
+.flt.on{color:var(--gold);border-color:var(--gold)}
+.fl{font-size:.82rem;margin:3px 0}
+.fl.tg{color:#b6ff3b;font-size:.76rem}
 .nba-day small{display:block;font-size:.72rem;color:var(--muted);font-weight:400}
 .nba-g{padding:10px 12px}
 .nba-hd{display:flex;justify-content:space-between;font-size:.8rem;color:var(--muted);margin-bottom:6px}
@@ -251,7 +256,7 @@ td:last-child{word-break:break-all;font-variant-numeric:tabular-nums}
 
 <div class="layout">
   <div class="tabs">
-    <button class="tab active" data-id="numprops">Number Properties</button>
+    <button class="tab active" data-id="numprops">NFL</button>
     <button class="tab" data-id="nba">NBA</button>
     <button class="tab" data-id="ufc">UFC</button>
     <button class="tab" data-id="winpct">Win Percentage</button>
@@ -1795,9 +1800,8 @@ function seasonRec(abbr){
 }
 
 const nflCardHTML = `<div class="card tool" id="nfl">
-  <div class="nfl-sub">${dosHTML("2026-09-09", "2027-02-14")}</div>
   <div class="nfl-row" id="nflrow"><button type="button" class="nstp" data-t="-1" aria-label="Previous team">&lt;</button><div class="nfl-search"><input class="gem-input" id="nflq" type="text" placeholder="Search NFL team..." autocomplete="off" spellcheck="false"><div class="nfl-sug" id="nflsug"></div></div><button type="button" class="nstp" data-t="1" aria-label="Next team">&gt;</button></div>
-  <div id="nflout"></div></div>`;
+  <div class="nfl-sub" id="nfldos"></div><div id="nflout"></div></div>`;
 
 // NFL coaches: OPP:[W,L,T,homeW,homeL,poW,poL,poHomeW,poHomeL]
 const NFL_CO = {
@@ -1980,18 +1984,18 @@ WAS:[3,0,0,1,0,0,0,0,0],
 ]},
 NYG:{name:"John Harbaugh",cur:1,blocks:[
 ["Career",{},{
-ARI:[4,1,0,null,null,0,0,0,0],ATL:[3,1,0,2,0,0,0,0,0],BUF:[5,3,0,4,1,0,2,0,0],CAR:[3,1,0,2,0,0,0,0,0],CHI:[3,2,0,2,1,0,0,0,0],
-CIN:[20,16,0,12,6,0,1,0,0],CLE:[28,8,0,15,3,0,0,0,0],DAL:[5,1,0,null,null,0,0,0,0],DEN:[6,3,0,5,1,1,0,0,0],DET:[5,1,0,3,1,0,0,0,0],
-GB:[2,3,0,0,2,0,0,0,0],HOU:[10,3,0,null,null,2,0,2,0],IND:[5,4,0,null,null,1,1,1,0],JAX:[6,4,0,null,null,0,0,0,0],KC:[3,6,0,2,2,1,1,0,1],
-LAC:[7,2,0,2,1,0,1,0,1],LAR:[4,3,0,null,null,0,0,0,0],LV:[5,4,0,3,2,0,0,0,0],MIA:[9,3,0,4,1,1,0,0,0],MIN:[3,2,0,2,0,0,0,0,0],
-NE:[3,6,0,2,2,2,2,0,0],NO:[3,2,0,null,null,0,0,0,0],NYG:[3,3,0,2,0,0,0,0,0],NYJ:[6,1,0,4,0,0,0,0,0],PHI:[4,2,0,null,null,0,0,0,0],
-PIT:[15,21,0,8,10,2,2,1,0],SEA:[2,3,0,null,null,0,0,0,0],SF:[3,2,0,null,null,1,0,0,0],TB:[5,0,0,2,0,0,0,0,0],TEN:[4,4,0,null,null,2,1,0,1],
-WAS:[3,3,1,null,null,0,0,0,0],
+ARI:[4,1,0,3,0,0,0,0,0],ATL:[3,1,0,2,0,0,0,0,0],BUF:[5,3,0,4,1,0,2,0,0],CAR:[3,1,0,2,0,0,0,0,0],CHI:[3,2,0,2,1,0,0,0,0],
+CIN:[20,16,0,12,6,0,1,0,0],CLE:[28,8,0,15,3,0,0,0,0],DAL:[5,1,0,3,0,0,0,0,0],DEN:[6,3,0,5,1,1,0,0,0],DET:[5,1,0,3,1,0,0,0,0],
+GB:[2,3,0,0,2,0,0,0,0],HOU:[10,3,0,5,1,2,0,2,0],IND:[5,4,0,3,2,1,1,1,0],JAX:[6,4,0,4,1,0,0,0,0],KC:[3,6,0,2,2,1,1,0,1],
+LAC:[7,2,0,2,1,0,1,0,1],LAR:[4,3,0,2,2,0,0,0,0],LV:[5,4,0,3,2,0,0,0,0],MIA:[9,3,0,4,1,1,0,0,0],MIN:[3,2,0,2,0,0,0,0,0],
+NE:[3,6,0,2,2,2,2,0,0],NO:[3,2,0,1,2,0,0,0,0],NYG:[3,3,0,2,0,0,0,0,0],NYJ:[6,1,0,4,0,0,0,0,0],PHI:[4,2,0,2,1,0,0,0,0],
+PIT:[15,21,0,8,10,2,2,1,0],SEA:[2,3,0,1,1,0,0,0,0],SF:[3,2,0,2,1,1,0,0,0],TB:[5,0,0,2,0,0,0,0,0],TEN:[4,4,0,2,2,2,1,0,1],
+WAS:[3,3,1,2,2,0,0,0,0],
 }],
-["Giants 2026\u2013now",{"sun":[7,3,1],"mon":[0,1],"mon_home":[0,0]},{
-ARI:[1,0,0,null,null,0,0,0,0],DAL:[1,0,0,null,null,0,0,0,0],HOU:[1,0,0,null,null,0,0,0,0],IND:[1,0,0,null,null,0,0,0,0],JAX:[1,0,0,null,null,0,0,0,0],
-LAR:[0,1,0,null,null,0,0,0,0],NO:[0,1,0,null,null,0,0,0,0],PHI:[1,0,0,null,null,0,0,0,0],SEA:[0,1,0,null,null,0,0,0,0],SF:[0,1,0,null,null,0,0,0,0],
-TEN:[1,0,0,null,null,0,0,0,0],WAS:[0,1,1,null,null,0,0,0,0],
+["Giants 2026\u2013now",{"sun":[7,3,1],"mon":[0,1],"mon_home":[0,0],"sun_home":[4,2],"thu":[0,1],"thu_home":[0,1]},{
+ARI:[1,0,0,1,0,0,0,0,0],DAL:[1,0,0,1,0,0,0,0,0],HOU:[1,0,0,0,0,0,0,0,0],IND:[1,0,0,0,0,0,0,0,0],JAX:[1,0,0,1,0,0,0,0,0],
+LAR:[0,1,0,0,0,0,0,0,0],NO:[0,1,0,0,1,0,0,0,0],PHI:[1,0,0,0,0,0,0,0,0],SEA:[0,1,0,0,0,0,0,0,0],SF:[0,1,0,0,1,0,0,0,0],
+TEN:[1,0,0,1,0,0,0,0,0],WAS:[0,1,1,0,1,0,0,0,0],
 }],
 ["Ravens 2008\u201325",{},{
 ARI:[3,1,0,2,0,0,0,0,0],ATL:[3,1,0,2,0,0,0,0,0],BUF:[5,3,0,4,1,0,2,0,0],CAR:[3,1,0,2,0,0,0,0,0],CHI:[3,2,0,2,1,0,0,0,0],
@@ -2005,26 +2009,26 @@ WAS:[3,2,0,2,1,0,0,0,0],
 ]},
 PIT:{name:"Mike McCarthy",cur:1,blocks:[
 ["Career",{},{
-ARI:[3,5,0,2,3,0,2,0,0],ATL:[6,4,0,5,1,1,1,0,0],BAL:[2,2,0,1,1,0,0,0,0],BUF:[2,3,0,2,0,0,0,0,0],CAR:[5,3,0,3,1,0,0,0,0],
-CHI:[19,7,0,10,4,1,0,0,0],CIN:[4,3,0,3,1,0,0,0,0],CLE:[4,2,0,2,1,0,0,0,0],DAL:[5,3,0,3,2,2,0,1,0],DEN:[3,2,0,2,1,0,0,0,0],
-DET:[20,7,0,12,2,0,0,0,0],GB:[0,1,0,0,0,0,1,0,1],HOU:[4,1,0,3,1,0,0,0,0],IND:[3,2,0,3,1,0,0,0,0],JAX:[2,2,0,1,0,0,0,0,0],
+ARI:[3,5,0,2,3,0,2,0,0],ATL:[6,5,0,5,1,1,1,0,0],BAL:[2,3,0,1,2,0,0,0,0],BUF:[2,3,0,2,0,0,0,0,0],CAR:[6,3,0,3,1,0,0,0,0],
+CHI:[19,7,0,10,4,1,0,0,0],CIN:[4,4,0,3,2,0,0,0,0],CLE:[5,2,0,2,1,0,0,0,0],DAL:[5,3,0,3,2,2,0,1,0],DEN:[3,2,0,2,1,0,0,0,0],
+DET:[20,8,0,12,3,0,0,0,0],GB:[0,1,0,0,0,0,1,0,1],HOU:[4,2,0,3,2,0,0,0,0],IND:[3,2,0,3,1,0,0,0,0],JAX:[2,2,0,1,0,0,0,0,0],
 KC:[2,2,0,1,0,0,0,0,0],LAC:[5,0,0,2,0,0,0,0,0],LAR:[7,3,0,3,1,0,0,0,0],LV:[3,1,0,2,1,0,0,0,0],MIA:[3,2,0,1,1,0,0,0,0],
-MIN:[18,9,2,8,3,1,0,1,0],NE:[3,4,0,2,1,0,0,0,0],NO:[4,4,0,2,2,0,0,0,0],NYG:[11,3,0,6,0,1,2,1,2],NYJ:[3,1,0,2,1,0,0,0,0],
-PHI:[9,6,0,6,1,1,0,0,0],PIT:[0,4,0,0,2,1,0,1,0],SEA:[6,5,0,5,0,1,1,1,0],SF:[6,3,0,4,1,0,4,0,2],TB:[4,4,0,2,1,1,0,0,0],
-TEN:[2,2,0,1,0,0,0,0,0],WAS:[7,6,0,5,1,1,0,0,0],
+MIN:[18,9,2,8,3,1,0,1,0],NE:[3,4,0,2,1,0,0,0,0],NO:[4,5,0,2,3,0,0,0,0],NYG:[13,3,0,7,0,1,2,1,2],NYJ:[3,1,0,2,1,0,0,0,0],
+PHI:[9,8,0,6,2,1,0,0,0],PIT:[1,4,0,0,2,1,0,1,0],SEA:[6,5,0,5,0,1,1,1,0],SF:[6,4,0,4,1,0,4,0,2],TB:[5,4,0,3,1,1,0,0,0],
+TEN:[2,2,0,1,0,0,0,0,0],WAS:[8,7,0,5,2,1,0,0,0],
 }],
 ["Steelers 2026\u2013now",{"sun":[7,3],"sun_home":[5,0],"thu":[0,1],"thu_home":[0,0],"mon":[0,0]},{
 ATL:[1,0,0,1,0,0,0,0,0],CIN:[1,1,0,1,0,0,0,0,0],CLE:[1,1,0,1,0,0,0,0,0],DEN:[1,0,0,1,0,0,0,0,0],HOU:[1,0,0,1,0,0,0,0,0],
 IND:[1,0,0,1,0,0,0,0,0],NE:[0,1,0,0,0,0,0,0,0],NO:[1,0,0,0,0,0,0,0,0],PHI:[0,1,0,0,0,0,0,0,0],TB:[1,0,0,0,0,0,0,0,0],
 }],
-["Cowboys 2020\u201323",{},{
-ARI:[0,3,0,0,2,0,0,0,0],ATL:[2,0,0,2,0,0,0,0,0],BAL:[0,1,0,0,0,0,0,0,0],BUF:[0,1,0,0,0,0,0,0,0],CAR:[2,0,0,1,0,0,0,0,0],
-CHI:[1,0,0,1,0,0,0,0,0],CIN:[2,0,0,1,0,0,0,0,0],CLE:[0,1,0,0,1,0,0,0,0],DEN:[0,1,0,0,1,0,0,0,0],DET:[2,0,0,2,0,0,0,0,0],
-GB:[0,1,0,0,0,0,1,0,1],HOU:[1,0,0,1,0,0,0,0,0],IND:[1,0,0,1,0,0,0,0,0],JAX:[0,1,0,0,0,0,0,0,0],KC:[0,1,0,0,0,0,0,0,0],
+["Cowboys 2020\u201324",{},{
+ARI:[0,3,0,0,2,0,0,0,0],ATL:[2,1,0,2,0,0,0,0,0],BAL:[0,2,0,0,1,0,0,0,0],BUF:[0,1,0,0,0,0,0,0,0],CAR:[3,0,0,1,0,0,0,0,0],
+CHI:[1,0,0,1,0,0,0,0,0],CIN:[2,1,0,1,1,0,0,0,0],CLE:[1,1,0,0,1,0,0,0,0],DEN:[0,1,0,0,1,0,0,0,0],DET:[2,1,0,2,1,0,0,0,0],
+GB:[0,1,0,0,0,0,1,0,1],HOU:[1,1,0,1,1,0,0,0,0],IND:[1,0,0,1,0,0,0,0,0],JAX:[0,1,0,0,0,0,0,0,0],KC:[0,1,0,0,0,0,0,0,0],
 LAC:[2,0,0,0,0,0,0,0,0],LAR:[2,1,0,1,0,0,0,0,0],LV:[0,1,0,0,1,0,0,0,0],MIA:[0,1,0,0,0,0,0,0,0],MIN:[3,0,0,0,0,0,0,0,0],
-NE:[2,0,0,1,0,0,0,0,0],NO:[1,0,0,0,0,0,0,0,0],NYG:[7,1,0,4,0,0,0,0,0],NYJ:[1,0,0,1,0,0,0,0,0],PHI:[5,3,0,4,0,0,0,0,0],
-PIT:[0,1,0,0,1,0,0,0,0],SEA:[1,1,0,1,0,0,0,0,0],SF:[1,1,0,1,0,0,2,0,1],TB:[0,2,0,0,1,1,0,0,0],TEN:[1,0,0,0,0,0,0,0,0],
-WAS:[5,3,0,3,1,0,0,0,0],
+NE:[2,0,0,1,0,0,0,0,0],NO:[1,1,0,0,1,0,0,0,0],NYG:[9,1,0,5,0,0,0,0,0],NYJ:[1,0,0,1,0,0,0,0,0],PHI:[5,5,0,4,1,0,0,0,0],
+PIT:[1,1,0,0,1,0,0,0,0],SEA:[1,1,0,1,0,0,0,0,0],SF:[1,2,0,1,0,0,2,0,1],TB:[1,2,0,1,1,1,0,0,0],TEN:[1,0,0,0,0,0,0,0,0],
+WAS:[6,4,0,3,2,0,0,0,0],
 }],
 ["Packers 2006\u201318",{},{
 ARI:[3,2,0,2,1,0,2,0,0],ATL:[3,4,0,2,1,1,1,0,0],BAL:[2,1,0,1,1,0,0,0,0],BUF:[2,2,0,2,0,0,0,0,0],CAR:[3,3,0,2,1,0,0,0,0],
@@ -2034,6 +2038,93 @@ LAC:[3,0,0,2,0,0,0,0,0],LAR:[5,2,0,2,1,0,0,0,0],LV:[3,0,0,2,0,0,0,0,0],MIA:[3,1,
 NE:[1,3,0,1,1,0,0,0,0],NO:[2,4,0,2,2,0,0,0,0],NYG:[4,2,0,2,0,1,2,1,2],NYJ:[2,1,0,1,1,0,0,0,0],PHI:[4,2,0,2,1,1,0,0,0],
 PIT:[0,3,0,0,1,1,0,1,0],SEA:[5,4,0,4,0,1,1,1,0],SF:[5,2,0,3,1,0,2,0,1],TB:[3,2,0,2,0,0,0,0,0],TEN:[1,2,0,1,0,0,0,0,0],
 WAS:[2,3,0,2,0,1,0,0,0],
+}],
+]},
+WAS:{name:"Dan Quinn",cur:1,blocks:[
+["Career",{},{
+ARI:[4,1,0,2,0,0,0,0,0],ATL:[1,1,0,1,0,0,0,0,0],BAL:[0,2,0,0,1,0,0,0,0],BUF:[0,1,0,0,1,0,0,0,0],CAR:[9,3,0,6,1,0,0,0,0],
+CHI:[2,2,0,1,2,0,0,0,0],CIN:[2,1,0,1,1,0,0,0,0],CLE:[1,1,0,1,0,0,0,0,0],DAL:[3,6,0,1,3,0,0,0,0],DEN:[1,1,0,0,1,0,0,0,0],
+DET:[1,1,0,0,1,1,0,0,0],GB:[2,3,0,2,0,1,0,1,0],HOU:[2,1,0,2,0,0,0,0,0],IND:[0,3,0,0,2,0,0,0,0],JAX:[2,0,0,1,0,0,0,0,0],
+KC:[0,2,0,0,1,0,0,0,0],LAC:[1,1,0,0,1,0,0,0,0],LAR:[1,2,0,0,2,1,0,0,0],LV:[2,0,0,1,0,0,0,0,0],MIA:[0,2,0,0,1,0,0,0,0],
+MIN:[0,4,0,0,2,0,0,0,0],NE:[0,1,0,0,0,0,1,0,1],NO:[5,6,0,2,3,0,0,0,0],NYG:[7,0,1,3,0,0,0,0,0],NYJ:[1,0,0,0,0,0,0,0,0],
+PHI:[5,5,0,4,1,0,2,0,0],PIT:[0,2,0,0,1,0,0,0,0],SEA:[2,4,0,1,3,1,0,1,0],SF:[2,2,0,1,0,0,0,0,0],TB:[6,5,0,2,3,1,0,0,0],
+TEN:[2,2,0,1,1,0,0,0,0],WAS:[2,0,0,1,0,0,0,0,0],
+}],
+["Commanders 2024\u2013now",{"sun":[20,16,1],"sun_po":[21,17,1],"sun_home":[12,7,1],"sun_home_po":[12,7,1],"mon":[2,3],"mon_po":[2,3],"mon_home":[1,1],"thu":[1,3],"thu_home":[0,1]},{
+ARI:[2,0,0,0,0,0,0,0,0],ATL:[1,1,0,1,0,0,0,0,0],BAL:[0,1,0,0,0,0,0,0,0],CAR:[1,0,0,1,0,0,0,0,0],CHI:[1,1,0,1,1,0,0,0,0],
+CIN:[2,0,0,1,0,0,0,0,0],CLE:[1,0,0,1,0,0,0,0,0],DAL:[1,4,0,0,2,0,0,0,0],DEN:[0,1,0,0,1,0,0,0,0],DET:[0,1,0,0,1,1,0,0,0],
+GB:[0,1,0,0,0,0,0,0,0],HOU:[1,0,0,1,0,0,0,0,0],IND:[0,1,0,0,1,0,0,0,0],KC:[0,1,0,0,0,0,0,0,0],LAC:[1,0,0,0,0,0,0,0,0],
+LAR:[0,1,0,0,1,0,0,0,0],LV:[1,0,0,1,0,0,0,0,0],MIA:[0,1,0,0,0,0,0,0,0],MIN:[0,1,0,0,0,0,0,0,0],NO:[1,0,0,0,0,0,0,0,0],
+NYG:[5,0,1,2,0,0,0,0,0],PHI:[3,3,0,2,1,0,1,0,0],PIT:[0,1,0,0,1,0,0,0,0],SEA:[1,1,0,1,1,0,0,0,0],SF:[0,1,0,0,0,0,0,0,0],
+TB:[0,1,0,0,0,1,0,0,0],TEN:[1,1,0,1,0,0,0,0,0],
+}],
+["Falcons 2015\u201320",{},{
+ARI:[2,1,0,2,0,0,0,0,0],BAL:[0,1,0,0,1,0,0,0,0],BUF:[0,1,0,0,1,0,0,0,0],CAR:[8,3,0,5,1,0,0,0,0],CHI:[1,1,0,0,1,0,0,0,0],
+CIN:[0,1,0,0,1,0,0,0,0],CLE:[0,1,0,0,0,0,0,0,0],DAL:[2,2,0,1,1,0,0,0,0],DEN:[1,0,0,0,0,0,0,0,0],DET:[1,0,0,0,0,0,0,0,0],
+GB:[2,2,0,2,0,1,0,1,0],HOU:[1,1,0,1,0,0,0,0,0],IND:[0,2,0,0,1,0,0,0,0],JAX:[2,0,0,1,0,0,0,0,0],KC:[0,1,0,0,1,0,0,0,0],
+LAC:[0,1,0,0,1,0,0,0,0],LAR:[1,1,0,0,1,1,0,0,0],LV:[1,0,0,0,0,0,0,0,0],MIA:[0,1,0,0,1,0,0,0,0],MIN:[0,3,0,0,2,0,0,0,0],
+NE:[0,1,0,0,0,0,1,0,1],NO:[4,6,0,2,3,0,0,0,0],NYG:[2,0,0,1,0,0,0,0,0],NYJ:[1,0,0,0,0,0,0,0,0],PHI:[2,2,0,2,0,0,1,0,0],
+PIT:[0,1,0,0,0,0,0,0,0],SEA:[1,3,0,0,2,1,0,1,0],SF:[2,1,0,1,0,0,0,0,0],TB:[6,4,0,2,3,0,0,0,0],TEN:[1,1,0,0,1,0,0,0,0],
+WAS:[2,0,0,1,0,0,0,0,0],
+}],
+]},
+NE:{name:"Mike Vrabel",cur:1,blocks:[
+["Career",{},{
+ARI:[0,1,0,0,1,0,0,0,0],ATL:[3,0,0,2,0,0,0,0,0],BAL:[2,2,0,0,2,1,1,0,1],BUF:[5,4,0,3,2,0,0,0,0],CAR:[2,1,0,2,0,0,0,0,0],
+CHI:[1,1,0,1,0,0,0,0,0],CIN:[2,2,0,1,1,0,1,0,1],CLE:[2,2,0,1,1,0,0,0,0],DAL:[1,1,0,0,1,0,0,0,0],DEN:[2,1,0,1,0,1,0,0,0],
+DET:[1,1,0,1,0,0,0,0,0],GB:[1,2,0,0,1,0,0,0,0],HOU:[6,6,0,2,4,1,0,1,0],IND:[6,6,0,2,4,0,0,0,0],JAX:[8,5,0,5,1,0,0,0,0],
+KC:[2,1,0,2,0,0,1,0,0],LAC:[3,2,0,2,0,1,0,1,0],LAR:[1,0,0,0,0,0,0,0,0],LV:[3,1,0,2,1,0,0,0,0],MIA:[5,1,0,2,0,0,0,0,0],
+MIN:[1,1,0,0,1,0,0,0,0],NE:[1,1,0,1,0,1,0,0,0],NO:[2,2,0,1,1,0,0,0,0],NYG:[2,1,0,1,1,0,0,0,0],NYJ:[4,1,0,3,0,0,0,0,0],
+PHI:[1,1,0,1,0,0,0,0,0],PIT:[1,4,0,1,2,0,0,0,0],SEA:[1,2,0,0,1,0,1,0,1],SF:[1,0,0,1,0,0,0,0,0],TB:[2,1,0,1,0,0,0,0,0],
+TEN:[1,0,0,0,0,0,0,0,0],WAS:[2,0,0,1,0,0,0,0,0],
+}],
+["Patriots 2025\u2013now",{"sun":[19,6],"sun_po":[22,7],"sun_home":[8,4],"sun_home_po":[10,5],"mon":[1,0],"mon_po":[1,0],"mon_home":[1,0],"thu":[1,2],"thu_home":[1,1]},{
+ATL:[1,0,0,1,0,0,0,0,0],BAL:[1,0,0,0,0,0,0,0,0],BUF:[3,1,0,1,1,0,0,0,0],CAR:[1,0,0,1,0,0,0,0,0],CHI:[0,1,0,0,0,0,0,0,0],
+CIN:[1,0,0,0,0,0,0,0,0],CLE:[1,0,0,1,0,0,0,0,0],DEN:[0,0,0,0,0,1,0,0,0],DET:[0,1,0,0,0,0,0,0,0],GB:[0,1,0,0,1,0,0,0,0],
+HOU:[0,0,0,0,0,1,0,1,0],JAX:[0,1,0,0,0,0,0,0,0],LAC:[1,0,0,0,0,1,0,1,0],LV:[1,1,0,1,1,0,0,0,0],MIA:[3,0,0,1,0,0,0,0,0],
+MIN:[0,1,0,0,1,0,0,0,0],NO:[1,0,0,0,0,0,0,0,0],NYG:[1,0,0,1,0,0,0,0,0],NYJ:[3,0,0,2,0,0,0,0,0],PIT:[1,1,0,1,1,0,0,0,0],
+SEA:[0,1,0,0,0,0,1,0,1],TB:[1,0,0,0,0,0,0,0,0],TEN:[1,0,0,0,0,0,0,0,0],
+}],
+["Titans 2018\u201323",{},{
+ARI:[0,1,0,0,1,0,0,0,0],ATL:[2,0,0,1,0,0,0,0,0],BAL:[1,2,0,0,2,1,1,0,1],BUF:[2,3,0,2,1,0,0,0,0],CAR:[1,1,0,1,0,0,0,0,0],
+CHI:[1,0,0,1,0,0,0,0,0],CIN:[1,2,0,1,1,0,1,0,1],CLE:[1,2,0,0,1,0,0,0,0],DAL:[1,1,0,0,1,0,0,0,0],DEN:[2,1,0,1,0,0,0,0,0],
+DET:[1,0,0,1,0,0,0,0,0],GB:[1,1,0,0,0,0,0,0,0],HOU:[6,6,0,2,4,0,0,0,0],IND:[6,6,0,2,4,0,0,0,0],JAX:[8,4,0,5,1,0,0,0,0],
+KC:[2,1,0,2,0,0,1,0,0],LAC:[2,2,0,2,0,0,0,0,0],LAR:[1,0,0,0,0,0,0,0,0],LV:[2,0,0,1,0,0,0,0,0],MIA:[2,1,0,1,0,0,0,0,0],
+MIN:[1,0,0,0,0,0,0,0,0],NE:[1,1,0,1,0,1,0,0,0],NO:[1,2,0,1,1,0,0,0,0],NYG:[1,1,0,0,1,0,0,0,0],NYJ:[1,1,0,1,0,0,0,0,0],
+PHI:[1,1,0,1,0,0,0,0,0],PIT:[0,3,0,0,1,0,0,0,0],SEA:[1,1,0,0,1,0,0,0,0],SF:[1,0,0,1,0,0,0,0,0],TB:[1,1,0,1,0,0,0,0,0],
+WAS:[2,0,0,1,0,0,0,0,0],
+}],
+]},
+TB:{name:"Todd Bowles",cur:1,blocks:[
+["Career",{},{
+ARI:[2,1,0,1,0,0,0,0,0],ATL:[4,6,0,2,4,0,0,0,0],BAL:[2,2,0,1,2,0,0,0,0],BUF:[5,6,0,2,2,0,0,0,0],CAR:[7,4,0,4,2,0,0,0,0],
+CHI:[1,2,0,1,0,0,0,0,0],CIN:[0,3,0,0,2,0,0,0,0],CLE:[3,3,0,1,1,0,0,0,0],DAL:[3,1,0,0,0,0,1,0,1],DEN:[1,2,0,1,1,0,0,0,0],
+DET:[2,3,0,0,1,0,1,0,0],GB:[1,3,0,0,3,0,0,0,0],HOU:[1,3,0,0,1,0,0,0,0],IND:[2,2,0,1,1,0,0,0,0],JAX:[3,1,0,3,0,0,0,0,0],
+KC:[1,3,0,1,1,0,0,0,0],LAC:[2,1,0,1,1,0,0,0,0],LAR:[1,2,0,1,1,0,0,0,0],LV:[1,2,0,1,0,0,0,0,0],MIA:[3,6,0,2,2,0,0,0,0],
+MIN:[1,2,0,0,2,0,0,0,0],NE:[1,9,0,1,4,0,0,0,0],NO:[6,3,0,2,2,0,0,0,0],NYG:[2,0,0,0,0,0,0,0,0],NYJ:[2,0,0,2,0,0,0,0,0],
+PHI:[1,3,0,1,3,1,0,1,0],PIT:[0,3,0,0,1,0,0,0,0],SEA:[2,1,0,1,1,0,0,0,0],SF:[2,3,0,1,1,0,0,0,0],TB:[0,1,0,0,0,0,0,0,0],
+TEN:[2,1,0,2,0,0,0,0,0],WAS:[2,0,0,2,0,0,1,0,1],
+}],
+["Buccaneers 2022\u2013now",{"sun":[36,32],"sun_po":[36,34],"sun_home":[18,16],"sun_home_po":[18,17],"mon":[2,5],"mon_po":[3,6],"mon_home":[1,3],"mon_home_po":[2,4],"thu":[1,4],"thu_po":[1,4],"thu_home":[0,2]},{
+ARI:[2,0,0,1,0,0,0,0,0],ATL:[4,5,0,2,3,0,0,0,0],BAL:[1,2,0,0,2,0,0,0,0],BUF:[0,2,0,0,0,0,0,0,0],CAR:[7,3,0,4,1,0,0,0,0],
+CHI:[1,1,0,1,0,0,0,0,0],CIN:[0,2,0,0,1,0,0,0,0],CLE:[0,2,0,0,1,0,0,0,0],DAL:[2,1,0,0,0,0,1,0,1],DEN:[0,1,0,0,1,0,0,0,0],
+DET:[1,3,0,0,1,0,1,0,0],GB:[1,2,0,0,2,0,0,0,0],HOU:[1,1,0,0,0,0,0,0,0],IND:[0,1,0,0,0,0,0,0,0],JAX:[1,0,0,1,0,0,0,0,0],
+KC:[0,2,0,0,1,0,0,0,0],LAC:[2,0,0,1,0,0,0,0,0],LAR:[1,1,0,1,0,0,0,0,0],LV:[1,0,0,1,0,0,0,0,0],MIA:[0,1,0,0,0,0,0,0,0],
+MIN:[1,1,0,0,1,0,0,0,0],NE:[0,1,0,0,1,0,0,0,0],NO:[6,2,0,2,2,0,0,0,0],NYG:[1,0,0,0,0,0,0,0,0],NYJ:[1,0,0,1,0,0,0,0,0],
+PHI:[1,2,0,1,2,1,0,1,0],PIT:[0,2,0,0,1,0,0,0,0],SEA:[2,0,0,1,0,0,0,0,0],SF:[1,3,0,1,1,0,0,0,0],TEN:[1,0,0,1,0,0,0,0,0],
+WAS:[1,0,0,1,0,0,1,0,1],
+}],
+["Jets 2015\u201318",{},{
+ARI:[0,1,0,0,0,0,0,0,0],ATL:[0,1,0,0,1,0,0,0,0],BAL:[1,0,0,1,0,0,0,0,0],BUF:[4,4,0,2,2,0,0,0,0],CAR:[0,1,0,0,1,0,0,0,0],
+CHI:[0,1,0,0,0,0,0,0,0],CIN:[0,1,0,0,1,0,0,0,0],CLE:[3,1,0,1,0,0,0,0,0],DAL:[1,0,0,0,0,0,0,0,0],DEN:[1,1,0,1,0,0,0,0,0],
+DET:[1,0,0,0,0,0,0,0,0],GB:[0,1,0,0,1,0,0,0,0],HOU:[0,2,0,0,1,0,0,0,0],IND:[2,1,0,1,1,0,0,0,0],JAX:[2,1,0,2,0,0,0,0,0],
+KC:[1,1,0,1,0,0,0,0,0],LAC:[0,1,0,0,1,0,0,0,0],LAR:[0,1,0,0,1,0,0,0,0],LV:[0,2,0,0,0,0,0,0,0],MIA:[3,5,0,2,2,0,0,0,0],
+MIN:[0,1,0,0,1,0,0,0,0],NE:[1,7,0,1,3,0,0,0,0],NO:[0,1,0,0,0,0,0,0,0],NYG:[1,0,0,0,0,0,0,0,0],PHI:[0,1,0,0,1,0,0,0,0],
+PIT:[0,1,0,0,0,0,0,0,0],SEA:[0,1,0,0,1,0,0,0,0],SF:[1,0,0,0,0,0,0,0,0],TB:[0,1,0,0,0,0,0,0,0],TEN:[1,1,0,1,0,0,0,0,0],
+WAS:[1,0,0,1,0,0,0,0,0],
+}],
+["Dolphins 2011",{},{
+BUF:[1,0,0,0,0,0,0,0,0],NE:[0,1,0,0,0,0,0,0,0],NYJ:[1,0,0,1,0,0,0,0,0],
 }],
 ]},
 };
@@ -2050,24 +2141,26 @@ function nflCoLine(team, opp, role){
   const k = team + "|" + opp;
   return `<button type="button" class="nfl-co" data-co="${k}">${c.name.split(" ").pop()} vs ${opp} <b>${v[0]}-${v[1]}${t ? "-" + t : ""}</b>${sp} ${nflOpen[k] ? "▾" : "›"}</button>`;
 }
-function nflCoDetail(team, opp, role, dow){
-  const k = team + "|" + opp, st = nflOpen[k]; if (!st) return "";
-  const c = NFL_CO[team], tab = st[0], po = st.includes("+"), venue = role || "";
-  const chips = c.blocks.map((b, i) => [String(i), b[0]]);
-  const chip = (key, l, on) => `<button type="button" class="nba-tab${on ? " on" : ""}" data-nk="${k}" data-ns="${key}">${l}</button>`;
-  const i = +tab, {v, t} = nflCoV(c, i, opp), days = c.blocks[i][1];
-  const d = (dow || "").toLowerCase().slice(0, 3), dk = {sun:"sun",mon:"mon",thu:"thu"}[d];
-  let dl = "";
-  if (dk && days[dk]){
-    const r = x => x ? x.join("-") : "—", h = days[dk + "_home"];
-    dl = `<div class="nba-all">${c.blocks[i][0]} on ${dow}: <b>${r(days[dk])}</b>${h ? " · 🏠" + r(h) : ""}${days[dk + "_po"] ? " · " + r(days[dk + "_po"]) + " with playoffs" : ""}</div>`;
+function nflCoDetail(team, opp, role, dt){
+  const k = team + "|" + opp; if (!nflOpen[k]) return "";
+  const c = NFL_CO[team], venue = role || null, last = c.name.split(" ").pop();
+  const ctx = dt ? {doy: dayOfYear(dt.y, dt.m, dt.d), dos: Math.round((Date.UTC(dt.y, dt.m-1, dt.d) - Date.UTC(2026, 8, 9)) / 864e5), state: TEAM_ST_NFL[role === "home" ? team : opp], team, opp} : null;
+  const V = i => { const r = nflCoV(c, i, opp); return r.v; }, L = [];
+  const curI = c.cur, b = c.blocks;
+  if (FILT.team || FILT.season) L.push(recLine(`${last} with ${team} vs ${opp}`, V(curI), venue, ctx));
+  if (FILT.career && b.length > 1) L.push(recLine(`${last} career vs ${opp}`, V(0), venue, ctx));
+  if (FILT.stint && b.length > 2) for (let i = 1; i < b.length; i++) if (i !== curI) L.push(recLine(b[i][0], V(i), venue, ctx));
+  if (FILT.wd && dt){
+    const dk = {Sun:"sun", Mon:"mon", Thu:"thu"}[dt.dow];
+    for (const i of [curI, ...(FILT.career ? [0] : [])]){
+      const days = b[i][1]; if (!dk || !days[dk]) continue;
+      const r = days[dk], h = days[dk + "_home"], po = days[dk + "_po"];
+      L.push(recLine(`${b[i][0]} on ${dt.dow}`, [r[0], r[1], h ? h[0] : null, h ? h[1] : null, po ? po[0] - r[0] : null, po ? po[1] - r[1] : null, null, null], venue, ctx));
+    }
   }
-  return `<div class="nba-det"><div class="nba-who">${c.name}</div><div class="nba-tabs">` +
-    chips.map(([key, l]) => chip(key + (po ? "+" : ""), l, key === tab)).join("") + chip(tab + (po ? "" : "+"), "+ playoffs", po) +
-    `</div>${nbaGrid2(v, venue, po)}${t ? `<div class="nba-note">Plus ${t} tie${t > 1 ? "s" : ""}</div>` : ""}${dl}` +
-    (v.includes(null) ? `<div class="nba-note">— = not collected yet</div>` : "") + `</div>`;
+  const tie = nflCoV(c, curI, opp).t;
+  return `<div class="nba-det"><div class="nba-who">${c.name}</div>${filtBoxes()}${L.join("")}${tie ? `<div class="nba-note">Plus ${tie} tie${tie > 1 ? "s" : ""}</div>` : ""}</div>`;
 }
-
 function wireNFL(){
   const q = $("#nflq"), sug = $("#nflsug"), out = $("#nflout");
   let team = null, idx = 0, msg = "";
@@ -2106,7 +2199,7 @@ function wireNFL(){
       const left = neutral ? T : away, right = neutral ? O : home;          // away @ home; neutral site: selected team first
       body = `<div class="nfl-vs">${side(left, right, neutral ? null : "away")}<div class="nfl-at">${neutral ? "vs" : "@"}</div>${side(right, left, neutral ? null : "home")}</div>`
         + `<div class="nfl-sub">${dateText(dt)}${neutral ? " &middot; Neutral site" : ""}</div>`
-        + nflCoDetail(left.abbr, right.abbr, neutral ? null : "away", dt.dow) + nflCoDetail(right.abbr, left.abbr, neutral ? null : "home", dt.dow);
+        + nflCoDetail(left.abbr, right.abbr, neutral ? null : "away", dt) + nflCoDetail(right.abbr, left.abbr, neutral ? null : "home", dt);
       // result buttons: tap to try a result (what-if); tap the same one again to clear it
       const w = winnerOf(team, g), hyp = gKey(g.week, team, g.opp) in NFLR.draft;
       const b = (val, label) => `<button type="button" class="rbtn${w === val ? " on" : ""}${w === val && hyp ? " hyp" : ""}" data-w="${val}">${label}</button>`;
@@ -2121,7 +2214,10 @@ function wireNFL(){
       <div class="stp-g"><button type="button" class="nstp" data-n="-1" aria-label="Previous week">&lt;</button><span>Week ${g.week}${tag}</span><button type="button" class="nstp" data-n="1" aria-label="Next week">&gt;</button></div>
       <div class="nfl-act"><button type="button" class="nreset" ${nd || anchor ? "" : "disabled"}>Reset</button><button type="button" class="nsave" ${nd ? "" : "disabled"}>Save${nd ? " (" + nd + ")" : ""}</button></div></div>` + body + resBtns + league + note;
     setDateInfo(dt);
+    const dosEl = document.getElementById("nfldos");
+    if (dosEl) dosEl.textContent = dosHTML(NFL_OPEN, NFL_CROWN, `${dt.y}-${String(dt.m).padStart(2,"0")}-${String(dt.d).padStart(2,"0")}`) + ` · Day ${dayOfYear(dt.y, dt.m, dt.d)} of ${dt.y}`;
   }
+  window._nflDraw = draw;
 
   function pick(a){
     team = a; anchor = null; q.value = `${TEAM[a].city} ${TEAM[a].nick}`; sug.style.display = "none"; q.blur();
@@ -2140,9 +2236,7 @@ function wireNFL(){
   sug.addEventListener("click", e => { const b = e.target.closest(".nfl-opt"); if (b) pick(b.dataset.a); });
   out.addEventListener("click", e => {
     const co = e.target.closest(".nfl-co");
-    if (co){ const k = co.dataset.co; if (nflOpen[k]) delete nflOpen[k]; else nflOpen[k] = String(NFL_CO[k.split("|")[0]].cur); draw(); return; }
-    const ch = e.target.closest("[data-nk]");
-    if (ch){ nflOpen[ch.dataset.nk] = ch.dataset.ns; draw(); return; }
+    if (co){ const k = co.dataset.co; if (nflOpen[k]) delete nflOpen[k]; else nflOpen[k] = 1; draw(); return; }
     const r = e.target.closest(".rbtn");
     if (r){                                              // what-if result for the game on screen
       const g = sched()[idx], k = gKey(g.week, team, g.opp), v = winnerOf(team, g) === r.dataset.w ? null : r.dataset.w;
@@ -2290,7 +2384,7 @@ function dateSpan(v1, v2, inclusive = true){
 }
 
 function renderNumPropsPage(box){
-  box.innerHTML = `<div id="npres"></div>` + nflCardHTML + dateInfoCardHTML + dateCardHTML + gemCardHTML;
+  box.innerHTML = nflCardHTML + dateInfoCardHTML + `<div id="npres"></div>` + dateCardHTML + gemCardHTML;
   dateInfoGame = null; dateInfoToday = false; dateInfoKey = ""; dateInfoTick();
   $("#dinfo").addEventListener("click", e => { if (e.target.closest(".dtog")){ dateInfoToday = !dateInfoToday; renderDateInfo(); } });
   wireGematria();
@@ -3896,39 +3990,81 @@ function nbaGrid2(v, venue, po){                // venue row first, playoffs col
 }
 function nbaDetail(g, team){
   const c = NBA_COACHES[team], opp = g.home === team ? g.away : g.home, venue = g.home === team ? "home" : "away";
-  const st = nbaOpen[g.id + "|" + team] || "y", tab = st[0], po = st.includes("+");
-  const chips = [["y","This season"],["t","With " + NBA_NAMES[team]],["c","Career"],["s","By stint"]];
-  const chip = (k, l, on) => `<button type="button" class="nba-tab${on ? " on" : ""}" data-g="${g.id}" data-t="${team}" data-k="${k}">${l}</button>`;
-  let body = "";
-  if (tab === "y"){
-    const s = nbaTeamSeason(team, g.date), [y,m,d] = g.date.split("-").map(Number);
-    const wd = NBA_WD[new Date(y, m-1, d).getDay()], vk = venue === "home" ? "H" : "A";
-    const r = s.wd[wd + vk] || [0,0], o = s.wd[wd + (vk === "H" ? "A" : "H")] || [0,0];
-    body = nbaGrid2(nbaSeason(c, opp), venue, false) +
-      `<div class="nba-all">${NBA_NAMES[team]} on ${wd}: <b>${venue === "home" ? "🏠" : "✈️"}${r[0]}-${r[1]}</b> · ${venue === "home" ? "✈️" : "🏠"}${o[0]}-${o[1]}</div>` +
-      `<div class="nba-all">Season ${nbaRec(s.w, s.l)} · 🏠${nbaRec(s.hw, s.hl)} · ✈️${nbaRec(s.aw, s.al)} · days +${s.plus}/−${s.minus}</div>`;
-  } else if (tab === "t"){
-    body = `<div class="nba-blk">${c.blocks[c.cur][0]}</div>` + nbaGrid2(nbaBlock(c, c.cur, opp), venue, po) + nbaVenueLine(c, c.cur, venue);
-  } else if (tab === "c"){
-    body = nbaGrid2(nbaBlock(c, 0, opp), venue, po) + nbaVenueLine(c, 0, venue);
-  } else {
-    const idx = c.blocks.length > 1 ? c.blocks.map((b, i) => i).slice(1) : [0];
-    body = idx.map(i => `<div class="nba-blk">${c.blocks[i][0]}</div>` + nbaGrid2(nbaBlock(c, i, opp), venue, po)).join("");
+  const [y, m, d] = g.date.split("-").map(Number), wd = NBA_WD[new Date(y, m-1, d).getDay()];
+  const ctx = {doy: dayOfYear(y, m, d), dos: Math.round((Date.UTC(y, m-1, d) - Date.UTC(2026, 9, 20)) / 864e5), state: TEAM_ST[g.home], team, opp};
+  const last = c.name.split(" ").slice(1).join(" "), L = [];
+  if (FILT.season){
+    const s = nbaTeamSeason(team, g.date);
+    L.push(recLine(`${nbaAb(team)} season`, [s.w, s.l, s.hw, s.hl, null, null, null, null], venue, ctx));
+    L.push(recLine(`This season vs ${nbaAb(opp)}`, nbaSeason(c, opp), venue, ctx));
+    if (FILT.wd){ const k = wd + (venue === "home" ? "H" : "A"), r = s.wd[k] || [0,0], o = s.wd[wd + (venue === "home" ? "A" : "H")] || [0,0];
+      L.push(recLine(`${nbaAb(team)} on ${wd} ${venue === "home" ? "🏠" : "✈️"}`, [r[0], r[1], null, null, null, null, null, null], null, ctx));
+      L.push(`<div class="fl"><small>${wd} other venue ${o[0]}-${o[1]} · days +${s.plus}/−${s.minus}</small></div>`); }
   }
-  const notes = [];
-  if (body.includes("—")) notes.push("— = not collected yet");
-  if (c.note) notes.push(c.note);
-  const nts = nbaNotesFor(g.id, team).map(({note, last}) => `<div class="nba-nl"><span class="nba-flag">⚑</span><div>${nbaEsc(note.text)}<div class="nba-note">${nbaScopeText(note)}${last ? " · ⏳ last game for this note" : ""}</div></div></div>`).join("");
-  const nx = nbaNext(g, team), last = c.name.split(" ").slice(1).join(" ");
-  return `<div class="nba-det">${nts}<div class="nba-who">${last}${nx ? `<span class="nba-nx">Next: ${nx}</span>` : ""}</div>` +
-    `<div class="nba-tabs">${chips.map(([k, l]) => chip(k + (po ? "+" : ""), l, k === tab)).join("")}` +
-    (tab === "y" ? "" : chip(tab + (po ? "" : "+"), "+ playoffs", po)) + `</div>${body}` +
-    (notes.length ? `<div class="nba-note">${notes.join(" · ")}</div>` : "") + `</div>`;
+  if (FILT.team) L.push(recLine(`${last} with ${nbaAb(team)} vs ${nbaAb(opp)}`, nbaBlock(c, c.cur, opp), venue, ctx));
+  if (FILT.team && FILT.venue) L.push(nbaVenueLine(c, c.cur, venue));
+  if (FILT.career && c.blocks.length > 1){ L.push(recLine(`${last} career vs ${nbaAb(opp)}`, nbaBlock(c, 0, opp), venue, ctx)); if (FILT.venue) L.push(nbaVenueLine(c, 0, venue)); }
+  if (FILT.stint && c.blocks.length > 2) for (let i = 1; i < c.blocks.length; i++) if (i !== c.cur) L.push(recLine(c.blocks[i][0], nbaBlock(c, i, opp), venue, ctx));
+  const nts = nbaNotesFor(g.id, team).map(({note, last: ls}) => `<div class="nba-nl"><span class="nba-flag">⚑</span><div>${nbaEsc(note.text)}<div class="nba-note">${nbaScopeText(note)}${ls ? " · ⏳ last game for this note" : ""}</div></div></div>`).join("");
+  const nx = nbaNext(g, team);
+  return `<div class="nba-det">${nts}<div class="nba-who">${last}${nx ? `<span class="nba-nx">Next: ${nx}</span>` : ""}</div>${filtBoxes()}${L.join("")}` +
+    (c.note ? `<div class="nba-note">${c.note}</div>` : "") + `</div>`;
 }
 function nbaFlags(g, team){
   const ns = nbaNotesFor(g.id, team); if (!ns.length) return "";
   return `<span class="nba-flag">⚑${ns.length > 1 ? ns.length : ""}</span>${ns.some(x => x.last) ? '<span class="nba-exp">⏳</span>' : ""}`;
 }
+
+
+/* ===== Record filters (shared by every league) ===== */
+const FILT = (() => { try { return JSON.parse(localStorage.getItem("recFilt1")) || null; } catch(e){ return null; } })()
+  || {season:1, team:1, venue:1, po:0, career:0, stint:0, wd:1, tgt:1};
+const FILT_LBL = [["season","This season"],["team","With team"],["venue","🏠/✈️"],["po","+ Playoffs"],["career","Career"],["stint","By stint"],["wd","Weekday"],["tgt","🎯"]];
+function filtBoxes(){
+  return `<div class="flt-row">` + FILT_LBL.map(([k, l]) => `<button type="button" class="flt${FILT[k] ? " on" : ""}" data-f="${k}">${FILT[k] ? "☑" : "☐"} ${l}</button>`).join("") + `</div>`;
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest(".flt"); if (!b) return;
+  FILT[b.dataset.f] = FILT[b.dataset.f] ? 0 : 1;
+  try { localStorage.setItem("recFilt1", JSON.stringify(FILT)); } catch(err){}
+  if (document.getElementById("nbaslate")) nbaRenderSlate();
+  if (window._nflDraw) window._nflDraw();
+});
+const STATE_NO = {GA:4,MA:6,NY:11,NC:12,IL:21,OH:17,TX:28,CO:38,MI:26,CA:31,IN:19,TN:16,FL:27,WI:30,MN:32,LA:18,OK:46,PA:2,AZ:48,OR:33,UT:45,MD:7,MO:24,NV:36,WA:42,NJ:3};
+const TEAM_ST = {ATL:"GA",BOS:"MA",BRK:"NY",CHO:"NC",CHI:"IL",CLE:"OH",DAL:"TX",DEN:"CO",DET:"MI",GSW:"CA",HOU:"TX",IND:"IN",LAC:"CA",LAL:"CA",MEM:"TN",MIA:"FL",MIL:"WI",MIN:"MN",NOP:"LA",NYK:"NY",OKC:"OK",ORL:"FL",PHI:"PA",PHO:"AZ",POR:"OR",SAC:"CA",SAS:"TX",UTA:"UT"};
+const TEAM_ST_NFL = {ARI:"AZ",ATL:"GA",BAL:"MD",BUF:"NY",CAR:"NC",CHI:"IL",CIN:"OH",CLE:"OH",DAL:"TX",DEN:"CO",DET:"MI",GB:"WI",HOU:"TX",IND:"IN",JAX:"FL",KC:"MO",LV:"NV",LAC:"CA",LAR:"CA",MIA:"FL",MIN:"MN",NE:"MA",NO:"LA",NYG:"NJ",NYJ:"NJ",PHI:"PA",PIT:"PA",SF:"CA",SEA:"WA",TB:"FL",TEN:"TN",WAS:"MD"};
+const TEAM_NUM = {PHI:76, SF:49};
+function dayOfYear(y, m, d){ return Math.round((Date.UTC(y, m-1, d) - Date.UTC(y, 0, 1)) / 864e5) + 1; }
+// targets for a game: day of year, day of season, host state number, team numbers
+function tgtList(ctx){
+  const t = [[ctx.doy, "day " + ctx.doy + " of the year"], [ctx.dos, "DOS " + ctx.dos], [ctx.dos + 1, "DOS " + (ctx.dos + 1)]];
+  if (ctx.state) t.push([STATE_NO[ctx.state], ctx.state + " (state #" + STATE_NO[ctx.state] + ")"]);
+  for (const x of [ctx.team, ctx.opp]) if (TEAM_NUM[x]) t.push([TEAM_NUM[x], x + " " + TEAM_NUM[x]]);
+  return t;
+}
+function tgtHits(label, w, l, ctx){                // can one more W or L line this record up with a target?
+  if (!FILT.tgt || !ctx || w === null || w === undefined) return [];
+  const out = [], T = tgtList(ctx);
+  for (const [nw, nl, r] of [[w + 1, l, "win"], [w, l + 1, "loss"]]){
+    const keys = [[nw, "W" + nw], [nl, "L" + nl], [+("" + nw + nl), nw + "-" + nl], [nw + nl, "game " + (nw + nl)]];
+    for (const [v, how] of keys) for (const [tv, tn] of T) if (v === tv) out.push(`🎯 A ${r} makes ${label} ${nw}-${nl} (${how} = ${tn})`);
+  }
+  return out;
+}
+function recLine(label, v, venue, ctx){            // v = [W,L,hW,hL,pW,pL,phW,phL]
+  const N = x => x === null || x === undefined, R = (a, b) => (N(a) || N(b)) ? "—" : a + "-" + b;
+  const home = venue === "home", ic = home ? "🏠" : "✈️";
+  let s = `<div class="fl"><span>${label}</span> <b>${R(v[0], v[1])}</b>`, vw = null, vl = null;
+  if (FILT.venue && venue && !N(v[2])){ vw = home ? v[2] : v[0] - v[2]; vl = home ? v[3] : v[1] - v[3]; s += ` · ${ic}${R(vw, vl)}`; }
+  if (FILT.po && !N(v[4])){
+    s += ` · <small>with playoffs</small> ${R(v[0] + v[4], v[1] + v[5])}`;
+    if (FILT.venue && venue && !N(v[2]) && !N(v[6])) s += ` ${ic}${home ? R(v[2] + v[6], v[3] + v[7]) : R(v[0] + v[4] - v[2] - v[6], v[1] + v[5] - v[3] - v[7])}`;
+  }
+  s += `</div>`;
+  const hits = [...tgtHits(label, v[0], v[1], ctx), ...(vw === null ? [] : tgtHits(label + " " + ic, vw, vl, ctx))];
+  return s + hits.map(h => `<div class="fl tg">${h}</div>`).join("");
+}
+
 function nbaSideHTML(g, team){
   const c = NBA_COACHES[team], opp = g.home === team ? g.away : g.home;
   const key = g.id + "|" + team, open = !!nbaOpen[key], home = g.home === team;
@@ -3972,13 +4108,15 @@ function nbaRenderTally(){
 function nbaRenderDay(){
   const el = document.getElementById("nbaday"); if (!el) return;
   const [y, m, d] = nbaDay.split("-").map(Number), dt = new Date(y, m - 1, d);
-  el.innerHTML = `${dt.toLocaleDateString("en-US", {weekday:"short"})} ${m}/${d}/${String(y).slice(2)}<small>${(NBA_SLATES[nbaDay] || []).length} games · ${dosHTML(NBA_OPEN, NBA_CROWN, nbaDay)}</small>`;
+  el.innerHTML = `${dt.toLocaleDateString("en-US", {weekday:"short"})} ${m}/${d}/${String(y).slice(2)}<small>${(NBA_SLATES[nbaDay] || []).length} games · ${dosHTML(NBA_OPEN, NBA_CROWN, nbaDay)} · Day ${dayOfYear(y, m, d)}</small>`;
+  if (document.getElementById("dinfo")) setDateInfo({y, m, d, dow: NBA_WD[dt.getDay()], label: "NBA slate", btn: "Slate"});
 }
 function renderNBA(box){
   box.innerHTML = `<div class="card tool nba-ctl"><div class="nba-nav"><button type="button" class="nstp" id="nbaprev">‹</button><div class="nba-day" id="nbaday"></div>` +
     `<button type="button" class="nstp" id="nbanext">›</button><div class="nfl-act"><button type="button" class="nreset" id="nbareset">Reset</button><button type="button" class="nsave" id="nbasave">Save</button></div></div><div id="nbatally"></div><button type="button" class="nba-chip" id="nbanotes">Notes (${NBA.notes.length})</button><div id="nbanl"></div></div>` +
-    `<div id="nbaslate"></div>`;
-  nbaRenderDay(); nbaRenderSlate(); nbaRenderTally();
+    `<div id="nbaslate"></div>` + dateInfoCardHTML + `<div id="npres"></div>`;
+  dateInfoGame = null; dateInfoToday = false;
+  nbaRenderDay(); renderNumProps($("#npres")); nbaRenderSlate(); nbaRenderTally();
   const renderList = () => { const l = document.getElementById("nbanl"), bt = document.getElementById("nbanotes");
     if (bt) bt.textContent = `Notes (${NBA.notes.length})`; if (l) l.innerHTML = nbaListOpen ? nbaNoteList() : ""; };
   box.addEventListener("input", e => { const f = e.target.dataset.nf; if (!f || !nbaNE) return; nbaNE[f] = f === "n" ? Math.max(1, +e.target.value || 1) : e.target.value; });
@@ -4011,13 +4149,13 @@ function renderNBA(box){
       nbaRenderSlate(); nbaRenderTally(); return;
     }
     if (b.classList.contains("nba-tab")){ nbaOpen[b.dataset.g + "|" + b.dataset.t] = b.dataset.k; nbaRenderSlate(); return; }
-    if (b.classList.contains("nba-side")){ const k = b.dataset.g + "|" + b.dataset.t; if (nbaOpen[k]) delete nbaOpen[k]; else nbaOpen[k] = "y"; nbaRenderSlate(); }
+    if (b.classList.contains("nba-side")){ const k = b.dataset.g + "|" + b.dataset.t; if (nbaOpen[k]) delete nbaOpen[k]; else nbaOpen[k] = 1; nbaRenderSlate(); }
   });
 }
 
 /* ===================== Tool registry ===================== */
 const TOOLS = {
-  numprops:{title:"Number Properties", render:renderNumPropsPage, live:true},
+  numprops:{title:"NFL", render:renderNumPropsPage, live:true},
   nba:{title:"NBA", render:renderNBA},
   ufc:{title:"UFC", render:renderUFC},
   winpct:{title:"Win Percentage Calculator", render:renderWinPct},
@@ -4036,7 +4174,7 @@ document.querySelector(".tabs").addEventListener("click", e => {
 /* Typing a number always brings the Number Properties view forward */
 numInput.addEventListener("input", () => {
   if (!numInput.value.trim()){ sieve = null; sieveN = 0; }   // free memory when cleared
-  if (current !== "numprops") show("numprops");
+  if (!document.getElementById("npres")) show("numprops");
   else renderNumProps($("#npres"));
 });
 
