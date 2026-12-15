@@ -72,6 +72,7 @@ button{font:inherit;cursor:pointer}
 .rbtn.on{border-color:var(--gold);background:var(--brown);font-weight:700}
 .rbtn.on.hyp{border-style:dashed}
 .nfl-hyp{color:var(--gold)}
+.nfl-dg{margin:10px 0;padding:8px}.nfl-open,.nday{margin-top:6px;padding:3px 10px;border-radius:8px;border:1px solid var(--gold);background:transparent;color:var(--gold)}
 .nfl-warn{margin:8px 0;padding:8px 10px;border:2px solid #ff7a1a;border-radius:10px;background:#3a1a08;color:#ffd2b0;font-size:.88rem}
 .nfl-warn button{margin:3px 2px;padding:3px 8px;border-radius:8px;border:1px solid #ff7a1a;background:#5a2a10;color:#fff}
 .nfl-notes{margin:6px 0}.nfl-nadd,.nfl-ndel{padding:2px 8px;border-radius:8px;border:1px solid var(--gold);background:transparent;color:var(--gold)}
@@ -2511,7 +2512,7 @@ d:"Sun:5-25 SunH:2-13"},
 PIT:{v:"SF:0-1 CIN:3-0 BAL:1-1 MIA:1-0 IND:1-1 LAR:1-0 CLE:0-2 DET:0-1-1 SEA:1-0 BUF:0-1 NE:1-0 JAX:0-2 CHI:0-1 DEN:1-0 HOU:1-0",
 h:"CIN:2-0 BAL:0-1 MIA:1-0 IND:1-0 LAR:1-0 DET:0-0-1 NE:1-0 DEN:1-0 HOU:1-0",
 p:"BUF:0-1",
-d:"Sun:6-8-1 SunH:4-1-1 Mon:2-1 MonH:2-0 MonInclPO:2-2 Thu:0-1 ThuH:0-0 Sat:2-0 SatH:1-0"},
+d:"Sun:6-8-1 SunH:4-1-1 Mon:2-1 MonH:2-0 MonInclPO:2-2 Thu:0-1 ThuH:0-0 Sat:2-0 SatH:1-0 Fri:1-0 FriH:1-0"},
 IND:{v:"JAX:0-1 HOU:1-2 LAR:0-1 TEN:2-0 GB:0-1 CHI:1-0 PIT:1-0 MIA:1-0 NYJ:1-0 DET:0-1 NE:1-0 DEN:0-1 NYG:0-1 PHI:1-0",
 h:"JAX:0-1 LAR:0-1 TEN:2-0 HOU:0-1 CHI:1-0 PIT:1-0 MIA:1-0 DET:0-1 NYG:0-1",
 p:"",
@@ -2535,7 +2536,15 @@ d:"Sun:5-5 SunH:3-3"},
 MIA:{v:"IND:0-1 BUF:0-1 NYJ:0-1 DEN:0-1 CHI:0-1",
 h:"NYJ:0-1 CHI:0-1",
 p:"",
-d:"Sun:0-5 SunH:0-2"}};
+d:"Sun:0-5 SunH:0-2"},
+LV:{v:"SEA:0-1 LAC:0-1 DEN:0-1 CLE:1-0",
+h:"SEA:0-1 LAC:0-1",
+p:"",
+d:"Sun:1-3 SunH:0-2"},
+ARI:{v:"PHI:1-0",
+h:"PHI:1-0",
+p:"",
+d:"Sun:1-0 SunH:1-0"}};
 const qbTok = (s, k) => { const m = (" " + (s || "") + " ").match(new RegExp(" " + k + ":([0-9-]+) ")); return m ? m[1] : null; };
 // extra birthdays (injured / returning starters), user-stated
 const NFL_BDX = {ATL:[["Penix","2000-05-08"]]};
@@ -2698,6 +2707,17 @@ function nflWarnHTML(){
     m.slice(0, 8).map(x => `<button type="button" class="nfl-jump" data-t="${x.a}" data-w="${x.w}">wk ${x.w} ${x.a}-${x.b} ${x.d.m}/${x.d.d}</button>`).join(" ") +
     `</div><button type="button" class="nfl-wok">OK</button> <button type="button" class="nfl-wlater">Remind me later</button></div>`;
 }
+function nflDays(){                               // {"2026-12-17":[{t, g, away, home, neutral, dt}]}
+  const D = {}, seen = {};
+  for (const [a] of NFL_TEAMS) for (const g of (NFL_SCHEDULES[a] || [])){
+    if (g.bye) continue; const k = gKey(g.week, a, g.opp); if (seen[k]) continue; seen[k] = 1;
+    const dt = gameDate(g.week, a, g.opp); if (dt.tbd) continue;
+    const ah = g.neutral ? !g.asHome : !g.home, away = ah ? a : g.opp, home = ah ? g.opp : a;
+    const key = `${dt.y}-${pad2(dt.m)}-${pad2(dt.d)}`;
+    (D[key] = D[key] || []).push({t: a, g, away, home, neutral: !!g.neutral, dt});
+  }
+  return D;
+}
 function wireNFL(){
   const q = $("#nflq"), sug = $("#nflsug"), out = $("#nflout");
   let team = null, idx = 0, msg = "";
@@ -2705,7 +2725,37 @@ function wireNFL(){
   let anchor = null;      // "follow" mode: {week, start} = week of the first what-if win/loss, and the team you were viewing then
   const sched = () => (NFL_SCHEDULES[team] || []).slice().sort((a, b) => a.week - b.week);
 
+  let mode = "day", dayKey = null;
+  function drawDay(){
+    const D = nflDays(), keys = Object.keys(D).sort();
+    if (!dayKey){ const t = new Date(), td = `${t.getFullYear()}-${pad2(t.getMonth()+1)}-${pad2(t.getDate())}`;
+      dayKey = keys.find(k => k >= td && D[k].some(x => !resultFor(x.t, x.g))) || keys.find(k => k >= td) || keys[keys.length - 1]; }
+    const i = keys.indexOf(dayKey), L = D[dayKey] || [], dt = L[0].dt, nd = Object.keys(NFLR.draft).length;
+    const cur = (X, role) => { const r = seasonRec(X); return `${recStr(r.all)}${role ? ` <small>(${role === "home" ? "🏠" : "✈️"} ${recStr(r[role])})</small>` : ""}`; };
+    const card = x => {
+      const A = x.away, H = x.home, w = winnerOf(x.t, x.g), hyp = gKey(x.g.week, x.t, x.g.opp) in NFLR.draft;
+      const b = (val, lab) => `<button type="button" class="rbtn drbtn${w === val ? " on" : ""}${w === val && hyp ? " hyp" : ""}" data-t="${x.t}" data-wk="${x.g.week}" data-w="${val}">${lab}</button>`;
+      const sb = sbRematch(A, H);
+      return `<div class="card nfl-dg"><div class="nfl-vs">
+        <div class="nfl-side"><div class="nfl-name">${tBadge(A, "nfl")}</div><div class="nfl-cur">${cur(A, x.neutral ? null : "away")}</div>${nflCoLine(A, H, x.neutral ? null : "away")}${nflBk(A, x.g.week)}</div>
+        <div class="nfl-at">${x.neutral ? "vs" : "@"}</div>
+        <div class="nfl-side"><div class="nfl-name">${tBadge(H, "nfl")}</div><div class="nfl-cur">${cur(H, x.neutral ? null : "home")}</div>${nflCoLine(H, A, x.neutral ? null : "home")}${nflBk(H, x.g.week)}</div></div>
+        ${sb.length ? `<div class="nfl-sub">🏆 ${sb.join(", ")} rematch</div>` : ""}${nflNotesHTML([A, H], x.g.week)}
+        ${nflCoDetail(A, H, x.neutral ? null : "away", x.dt)}${nflCoDetail(H, A, x.neutral ? null : "home", x.dt)}
+        <div class="nfl-res">${b(A, tBadge(A, "nfl") + " won")}${b("T", "Tie")}${b(H, tBadge(H, "nfl") + " won")}</div>
+        <button type="button" class="nfl-open" data-t="${A}" data-wk="${x.g.week}">Open in team view ›</button></div>`;
+    };
+    out.innerHTML = `<div class="nfl-top">
+      <div class="stp-g"><button type="button" class="dstp" data-d="-1" aria-label="Previous day">&lt;</button><span>${dateText(dt)} · Wk ${L[0].g.week} · ${L.length} game${L.length > 1 ? "s" : ""}</span><button type="button" class="dstp" data-d="1" aria-label="Next day">&gt;</button></div>
+      <div class="nfl-act"><button type="button" class="nreset" ${nd ? "" : "disabled"}>Reset</button><button type="button" class="nsave" ${nd ? "" : "disabled"}>Save${nd ? " (" + nd + ")" : ""}</button></div></div>` +
+      (nflWarnOff ? "" : nflWarnHTML()) + L.map(card).join("") + (msg ? `<div class="nfl-sub">${msg}</div>` : "");
+    setDateInfo(dt);
+    const dosEl = document.getElementById("nfldos");
+    if (dosEl) dosEl.textContent = NFL_SEASON + " · " + dosHTML(NFL_OPEN, NFL_CROWN, dayKey) + ` · Day ${dayKey ? dayOfYear(dt.y, dt.m, dt.d) : ""} of ${dt.y}`;
+    out._keys = keys;
+  }
   function draw(){
+    if (mode === "day") return drawDay();
     if (!team){ out.innerHTML = ""; return; }
     const S = sched(), T = TEAM[team];
     if (!S.length){ out.innerHTML = `<div class="msg">No schedule loaded for the ${T.nick} yet.</div>`; return; }
@@ -2752,7 +2802,7 @@ function wireNFL(){
     const note = nd ? `<div class="nfl-sub nfl-hyp">What-if: ${nd} unsaved. Tap Save (top right) to keep, Reset to undo.${fol}</div>` : (msg ? `<div class="nfl-sub">${msg}</div>` : "");
     out.innerHTML = `<div class="nfl-top">
       <div class="stp-g"><button type="button" class="nstp" data-n="-1" aria-label="Previous week">&lt;</button><span>Week ${g.week}${tag}</span><button type="button" class="nstp" data-n="1" aria-label="Next week">&gt;</button></div>
-      <div class="nfl-act"><button type="button" class="nreset" ${nd || anchor ? "" : "disabled"}>Reset</button><button type="button" class="nsave" ${nd ? "" : "disabled"}>Save${nd ? " (" + nd + ")" : ""}</button></div></div>` + (nflWarnOff ? "" : nflWarnHTML()) + body + resBtns + league + note;
+      <div class="nfl-act"><button type="button" class="nday">📅 Day</button><button type="button" class="nreset" ${nd || anchor ? "" : "disabled"}>Reset</button><button type="button" class="nsave" ${nd ? "" : "disabled"}>Save${nd ? " (" + nd + ")" : ""}</button></div></div>` + (nflWarnOff ? "" : nflWarnHTML()) + body + resBtns + league + note;
     setDateInfo(dt);
     const dosEl = document.getElementById("nfldos");
     if (dosEl) dosEl.textContent = NFL_SEASON + " · " + dosHTML(NFL_OPEN, NFL_CROWN, `${dt.y}-${String(dt.m).padStart(2,"0")}-${String(dt.d).padStart(2,"0")}`) + ` · Day ${dayOfYear(dt.y, dt.m, dt.d)} of ${dt.y}`;
@@ -2760,7 +2810,7 @@ function wireNFL(){
   window._nflDraw = draw;
 
   function pick(a){
-    team = a; anchor = null; q.value = `${TEAM[a].city} ${TEAM[a].nick}`; sug.style.display = "none"; q.blur();
+    team = a; mode = "team"; anchor = null; q.value = `${TEAM[a].city} ${TEAM[a].nick}`; sug.style.display = "none"; q.blur();
     const S = sched(), next = S.findIndex(x => !x.bye && !resultFor(a, x));   // start at the next unplayed game
     idx = next >= 0 ? next : Math.max(0, S.length - 1);
     draw();
@@ -2781,6 +2831,15 @@ function wireNFL(){
       if (v === null) return; if (v.trim()) NFLBK[k] = v.trim(); else delete NFLBK[k];
       try { localStorage.setItem("nflBackupV1", JSON.stringify(NFLBK)); } catch(err){}
       draw(); return; }
+    const ds = e.target.closest(".dstp");
+    if (ds){ const k = out._keys || [], i = k.indexOf(dayKey) + (+ds.dataset.d); if (i >= 0 && i < k.length) dayKey = k[i]; msg = ""; draw(); return; }
+    if (e.target.closest(".nday")){ if (team){ const g = sched()[idx]; if (g && !g.bye){ const d = gameDate(g.week, team, g.opp); if (!d.tbd) dayKey = `${d.y}-${pad2(d.m)}-${pad2(d.d)}`; } } mode = "day"; msg = ""; draw(); return; }
+    const op = e.target.closest(".nfl-open");
+    if (op){ pick(op.dataset.t); idx = sched().findIndex(x => x.week === +op.dataset.wk); draw(); return; }
+    const dr = e.target.closest(".drbtn");
+    if (dr){ const t = dr.dataset.t, g = (NFL_SCHEDULES[t] || []).find(x => x.week === +dr.dataset.wk); if (!g) return;
+      const k = gKey(g.week, t, g.opp), v = winnerOf(t, g) === dr.dataset.w ? null : dr.dataset.w;
+      if (v === committedWinner(t, g)) delete NFLR.draft[k]; else NFLR.draft[k] = v; msg = ""; draw(); return; }
     if (e.target.closest(".nfl-wok")){ nflWarnOff = true; draw(); return; }
     if (e.target.closest(".nfl-wlater")){ nflLater = 2; draw(); return; }
     const jp = e.target.closest(".nfl-jump");
@@ -2819,7 +2878,7 @@ function wireNFL(){
     const i = NFL_TEAMS.findIndex(t => t[0] === team);
     pick(NFL_TEAMS[(i + (+b.dataset.t) + NFL_TEAMS.length) % NFL_TEAMS.length][0]);
   });
-  pick(NFL_TEAMS[0][0]);                                  // start on the first team alphabetically
+  draw();                                                // start on today's full-day slate
   document.onpointerdown = e => { if (!e.target.closest(".nfl-search")) sug.style.display = "none"; };
 }
 
