@@ -2814,7 +2814,9 @@ function wireNFL(){
     out.innerHTML = `<div class="nfl-top">
       <div class="stp-g"><button type="button" class="dstp" data-d="-1" aria-label="Previous day">&lt;</button><span>${dateText(dt)} · Wk ${L[0].g.week} · ${L.length} game${L.length > 1 ? "s" : ""}</span><button type="button" class="dstp" data-d="1" aria-label="Next day">&gt;</button></div>
       <div class="nfl-act"><button type="button" class="nreset" ${nd ? "" : "disabled"}>Reset</button><button type="button" class="nsave" ${nd ? "" : "disabled"}>Save${nd ? " (" + nd + ")" : ""}</button></div></div>` +
-      (nflWarnOff ? "" : nflWarnHTML()) + L.map(card).join("") + (msg ? `<div class="nfl-sub">${msg}</div>` : "");
+      (nflWarnOff ? "" : nflWarnHTML()) + L.map(card).join("") + (() => { const lg = [0, 0, 0];
+        for (const [a] of NFL_TEAMS){ const h = seasonRec(a).home; lg[0] += h[0]; lg[1] += h[1]; lg[2] += h[2]; }
+        return `<div class="nfl-league"><span>League home record</span> <b>${recStr(lg)}</b></div>`; })() + (msg ? `<div class="nfl-sub">${msg}</div>` : "");
     setDateInfo(dt);
     const dosEl = document.getElementById("nfldos");
     if (dosEl) dosEl.textContent = NFL_SEASON + " · " + dosHTML(NFL_OPEN, NFL_CROWN, dayKey) + ` · Day ${dayKey ? dayOfYear(dt.y, dt.m, dt.d) : ""} of ${dt.y}`;
