@@ -72,6 +72,7 @@ button{font:inherit;cursor:pointer}
 .rbtn.on{border-color:var(--gold);background:var(--brown);font-weight:700}
 .rbtn.on.hyp{border-style:dashed}
 .nfl-hyp{color:var(--gold)}
+.pl-row{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.pl-b{margin:0;padding:4px 10px;font-size:.85rem;font-weight:700}.pl-b.on{background:var(--gold);color:#000}
 .nfl-slot{margin:16px 0 4px;font-size:1rem;color:var(--gold);border-bottom:1px solid var(--gold)}
 .nfl-dg{margin:10px 0;padding:8px}.nfl-open,.nday{margin-top:6px;padding:3px 10px;border-radius:8px;border:1px solid var(--gold);background:transparent;color:var(--gold)}
 .nfl-warn{margin:8px 0;padding:8px 10px;border:2px solid #ff7a1a;border-radius:10px;background:#3a1a08;color:#ffd2b0;font-size:.88rem}
@@ -2637,6 +2638,37 @@ function qbExtra(team, q){                       // saved results after the data
   }
   return {g, w, l, t};
 }
+// Coach + / QB + / Team + toggles for one side of a game
+function plRow(team, opp){
+  const k = team + "|" + opp, on = x => MORE[x] ? " on" : "";
+  return `<div class="pl-row"><button type="button" class="nfl-co pl-b${nflOpen[k] ? " on" : ""}" data-co="${k}">Coach ${nflOpen[k] ? "−" : "+"}</button>` +
+    `<button type="button" class="more-t pl-b${on("qb|" + k)}" data-more="qb|${k}">QB ${MORE["qb|" + k] ? "−" : "+"}</button>` +
+    `<button type="button" class="more-t pl-b${on("tm|" + k)}" data-more="tm|${k}">Team ${MORE["tm|" + k] ? "−" : "+"}</button></div>`;
+}
+function qbPanel(team, opp, role, dt){
+  if (!MORE["qb|" + team + "|" + opp]) return "";
+  return `<div class="nba-det"><div class="nba-who">${tBadge(team, "nfl")} QB ${role === "home" ? "🏠" : role === "away" ? "✈️" : ""}</div>` +
+    `<div class="fl">${qbLine(team, dt)}</div><div class="fl">${qbVsLine(team, opp, role, dt)}</div></div>`;
+}
+function teamPanel(team, opp, role, dt){
+  if (!MORE["tm|" + team + "|" + opp]) return "";
+  const r = seasonRec(team), ic = role === "home" ? "🏠" : role === "away" ? "✈️" : "", W = dt && !dt.tbd ? DOWS[new Date(dt.y, dt.m - 1, dt.d).getDay()] : null;
+  const wd = [0, 0, 0], wv = [0, 0, 0], vo = [0, 0, 0];
+  for (const g of (NFL_SCHEDULES[team] || [])){ if (g.bye) continue; const x = resultFor(team, g); if (!x) continue;
+    const i = x === "W" ? 0 : x === "L" ? 1 : 2, hm = g.neutral ? !!g.asHome : !!g.home, d = gameDate(g.week, team, g.opp);
+    if (g.opp === opp) vo[i]++;
+    if (W && !d.tbd && DOWS[new Date(d.y, d.m - 1, d.d).getDay()] === W){ wd[i]++; if ((role === "home") === hm) wv[i]++; } }
+  const ctx = {team, opp, lg: "nfl", bd: bdList(team, opp), sb: sbRematch(team, opp), cx: cxList(opp), thu: W === "Thu"};
+  const hit = (lab, x) => tgtHits(lab, x[0], x[1], ctx).filter(h => !/🎯/.test(h)).slice(0, 3).map(h => `<div class="fl tg">${h}</div>`).join("");
+  const L = [`<div class="fl"><span>Season</span> <b>${recStr(r.all)}</b>${ic ? ` (${ic} ${recStr(role === "home" ? r.home : r.away)})` : ""}</div>` + hit(team + " season", r.all)];
+  if (W) L.push(`<div class="fl"><span>On ${W} this season</span> <b>${wd[0] + wd[1] + wd[2] ? recStr(wd) : "1st " + W + " game"}</b>${ic && wd[0] + wd[1] + wd[2] ? ` (${ic} ${recStr(wv)})` : ""}</div>`);
+  if (vo[0] + vo[1] + vo[2]) L.push(`<div class="fl"><span>vs ${opp} this season</span> <b>${recStr(vo)}</b></div>`);
+  const hh = h2hNow(team, opp);
+  if (hh) L.push(`<div class="fl"><span>All-time vs ${opp}</span> <b>${recStr(hh.reg)}</b> <small>(${recStr(hh.all)} w/ playoffs)</small></div>`);
+  if (NFL_FR[team]){ const F = frNow(team), v = role === "away" ? F.away : F.home;
+    L.push(`<div class="fl"><span>Franchise</span> <b>${recStr(F.all)}</b>${ic ? ` (${ic} ${recStr(v)})` : ""}</div>` + (F.pre ? `<div class="fl"><small>incl. AAFC: ${recStr(F.pre)}</small></div>` : "") + hit(team + " franchise", F.all) + (ic ? hit(team + " franchise " + ic, v) : "")); }
+  return `<div class="nba-det"><div class="nba-who">${tBadge(team, "nfl")} Team ${ic}</div>${L.join("")}</div>`;
+}
 function qbLine(team, dt){
   const q = NFL_QB[team]; if (!q) return "🏈 QB: not added yet";
   const [n, no, b, g0, gs0, w0, l0, t0, pg, pgs, pw, pl] = q, x = qbExtra(team, q);
@@ -2705,7 +2737,7 @@ function nflCoDetail(team, opp, role, dt){
     }
   }
   const tie = nflCoV(c, curI, opp).t;
-  return `<div class="nba-det"><div class="nba-who">${tBadge(team, "nfl")} ${c.name} ${venue === "home" ? "🏠" : venue === "away" ? "✈️" : ""}</div>${filtBoxes(venue)}${L.join("")}${tie ? `<div class="nba-note">Plus ${tie} tie${tie > 1 ? "s" : ""}</div>` : ""}${moreBox(k, ["🔢 " + nflGC(team), bdayLine(team, dt), qbLine(team, dt), qbVsLine(team, opp, venue, dt)])}</div>`;
+  return `<div class="nba-det"><div class="nba-who">${tBadge(team, "nfl")} ${c.name} ${venue === "home" ? "🏠" : venue === "away" ? "✈️" : ""}</div>${filtBoxes(venue)}${L.join("")}${tie ? `<div class="nba-note">Plus ${tie} tie${tie > 1 ? "s" : ""}</div>` : ""}${moreBox(k, ["🔢 " + nflGC(team), bdayLine(team, dt)])}</div>`;
 }
 // ===== NFL notes (team + weeks) and missed-log check =====
 const NFL_NOTE0 = [
@@ -2809,11 +2841,12 @@ function wireNFL(){
         const sc = [A, H].filter(t => STATE_NO[TEAM_ST_NFL[t]] === n || STATE_NO[TEAM_ST_NFL[t]] === na).map(t => `🗺️ ${TEAM_ST_NFL[t]} = ${STATE_NO[TEAM_ST_NFL[t]]}th state`);
         mt = `<div class="nfl-sub">All-time: ${tBadge(A, "nfl")} ${recStr(hh.reg)} <small>(${recStr(hh.all)} w/ playoffs)</small> · ${od(n)} meeting (${od(na)} incl. playoffs)${sc.length ? "<br>" + sc.join(" · ") : ""}</div>`; }
       return `<div class="card nfl-dg"><div class="nfl-vs">
-        <div class="nfl-side"><div class="nfl-name">${tBadge(A, "nfl")}</div><div class="nfl-cur">${cur(A, x.neutral ? null : "away")}</div>${nflCoLine(A, H, x.neutral ? null : "away")}${nflBk(A, x.g.week)}</div>
+        <div class="nfl-side"><div class="nfl-name">${tBadge(A, "nfl")}</div><div class="nfl-cur">${cur(A, x.neutral ? null : "away")}</div>${nflCoLine(A, H, x.neutral ? null : "away")}${plRow(A, H)}${nflBk(A, x.g.week)}</div>
         <div class="nfl-at">${x.neutral ? "vs" : "@"}</div>
-        <div class="nfl-side"><div class="nfl-name">${tBadge(H, "nfl")}</div><div class="nfl-cur">${cur(H, x.neutral ? null : "home")}</div>${nflCoLine(H, A, x.neutral ? null : "home")}${nflBk(H, x.g.week)}</div></div>
+        <div class="nfl-side"><div class="nfl-name">${tBadge(H, "nfl")}</div><div class="nfl-cur">${cur(H, x.neutral ? null : "home")}</div>${nflCoLine(H, A, x.neutral ? null : "home")}${plRow(H, A)}${nflBk(H, x.g.week)}</div></div>
         ${mt}${sb.length ? `<div class="nfl-sub">🏆 ${sb.join(", ")} rematch</div>` : ""}${nflNotesHTML([A, H], x.g.week)}
-        ${nflCoDetail(A, H, x.neutral ? null : "away", x.dt)}${nflCoDetail(H, A, x.neutral ? null : "home", x.dt)}
+        ${nflCoDetail(A, H, x.neutral ? null : "away", x.dt)}${qbPanel(A, H, x.neutral ? null : "away", x.dt)}${teamPanel(A, H, x.neutral ? null : "away", x.dt)}
+        ${nflCoDetail(H, A, x.neutral ? null : "home", x.dt)}${qbPanel(H, A, x.neutral ? null : "home", x.dt)}${teamPanel(H, A, x.neutral ? null : "home", x.dt)}
         <div class="nfl-res">${b(A, tBadge(A, "nfl") + " won")}${b("T", "Tie")}${b(H, tBadge(H, "nfl") + " won")}</div>
         <div class="nfl-league"><span>League home record</span> <b>${lgRec()}</b></div>
         <button type="button" class="nfl-open" data-t="${A}" data-wk="${x.g.week}">Open in team view ›</button></div>`;
@@ -2853,7 +2886,7 @@ function wireNFL(){
     };
     // role: "home" or "away" adds that record in parentheses beside the season record; neutral site and bye weeks show the season record alone
     const cur = (X, role) => { const s = seasonRec(X.abbr); return `<div class="nfl-cur">${recStr(s.all)}${role ? ` <span class="nfl-ha">(${recStr(s[role])})</span>` : ""}</div>`; };
-    const side = (X, Y, role) => `<div class="nfl-side">${tally(X.abbr)}<div class="nfl-name">${tBadge(X.abbr, "nfl")}</div>${cur(X, role)}${rec(X.abbr, Y.abbr)}${nflCoLine(X.abbr, Y.abbr, role)}${g.bye ? "" : nflBk(X.abbr, g.week)}</div>`;
+    const side = (X, Y, role) => `<div class="nfl-side">${tally(X.abbr)}<div class="nfl-name">${tBadge(X.abbr, "nfl")}</div>${cur(X, role)}${rec(X.abbr, Y.abbr)}${nflCoLine(X.abbr, Y.abbr, role)}${plRow(X.abbr, Y.abbr)}${g.bye ? "" : nflBk(X.abbr, g.week)}</div>`;
     const gr = resultFor(team, g), tag = gr ? ` <b class="${gr === "W" ? "wg" : gr === "L" ? "wr" : ""}">${gr}</b>` : "";
     let resBtns = "";
     let body;
@@ -2866,7 +2899,8 @@ function wireNFL(){
         + `<div class="nfl-sub">${dateText(dt)}${neutral ? " &middot; Neutral site" : ""}</div>`
         + (sbRematch(left.abbr, right.abbr).length ? `<div class="nfl-sub">🏆 ${sbRematch(left.abbr, right.abbr).join(", ")} rematch</div>` : "")
       + nflNotesHTML([left.abbr, right.abbr], g.week)
-      + nflCoDetail(left.abbr, right.abbr, neutral ? null : "away", dt) + nflCoDetail(right.abbr, left.abbr, neutral ? null : "home", dt);
+      + nflCoDetail(left.abbr, right.abbr, neutral ? null : "away", dt) + qbPanel(left.abbr, right.abbr, neutral ? null : "away", dt) + teamPanel(left.abbr, right.abbr, neutral ? null : "away", dt)
+      + nflCoDetail(right.abbr, left.abbr, neutral ? null : "home", dt) + qbPanel(right.abbr, left.abbr, neutral ? null : "home", dt) + teamPanel(right.abbr, left.abbr, neutral ? null : "home", dt);
       // result buttons: tap to try a result (what-if); tap the same one again to clear it
       const w = winnerOf(team, g), hyp = gKey(g.week, team, g.opp) in NFLR.draft;
       const b = (val, label) => `<button type="button" class="rbtn${w === val ? " on" : ""}${w === val && hyp ? " hyp" : ""}" data-w="${val}">${label}</button>`;
