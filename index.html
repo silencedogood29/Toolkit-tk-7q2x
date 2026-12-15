@@ -72,6 +72,7 @@ button{font:inherit;cursor:pointer}
 .rbtn.on{border-color:var(--gold);background:var(--brown);font-weight:700}
 .rbtn.on.hyp{border-style:dashed}
 .nfl-hyp{color:var(--gold)}
+.nfl-slot{margin:16px 0 4px;font-size:1rem;color:var(--gold);border-bottom:1px solid var(--gold)}
 .nfl-dg{margin:10px 0;padding:8px}.nfl-open,.nday{margin-top:6px;padding:3px 10px;border-radius:8px;border:1px solid var(--gold);background:transparent;color:var(--gold)}
 .nfl-warn{margin:8px 0;padding:8px 10px;border:2px solid #ff7a1a;border-radius:10px;background:#3a1a08;color:#ffd2b0;font-size:.88rem}
 .nfl-warn button{margin:3px 2px;padding:3px 8px;border-radius:8px;border:1px solid #ff7a1a;background:#5a2a10;color:#fff}
@@ -2769,14 +2770,18 @@ function nflWarnHTML(){
     m.slice(0, 8).map(x => `<button type="button" class="nfl-jump" data-t="${x.a}" data-w="${x.w}">wk ${x.w} ${x.a}-${x.b} ${x.d.m}/${x.d.d}</button>`).join(" ") +
     `</div><button type="button" class="nfl-wok">OK</button> <button type="button" class="nfl-wlater">Remind me later</button></div>`;
 }
+// kickoff slots in Central time (weeks 15-17, from the published schedule); unknown = by weekday
+const NFL_SLOT = Object.fromEntries("15|LAC=TNF,15|PHI=4pm Kickoff,15|BUF=Saturday Night,15|CAR=Noon Kickoff,15|GB=Noon Kickoff,15|HOU=Noon Kickoff,15|NYG=Noon Kickoff,15|TEN=Noon Kickoff,15|PIT=Noon Kickoff,15|TB=Noon Kickoff,15|WAS=Noon Kickoff,15|ARI=3pm Kickoff,15|LV=3pm Kickoff,15|LAR=3pm Kickoff,15|MIN=SNF,15|KC=MNF,16|PHI=TNF,16|CHI=Noon Kickoff,16|DEN=3:30pm Kickoff,16|SEA=Christmas Night,16|ATL=6pm Kickoff,16|IND=6pm Kickoff,16|MIN=6pm Kickoff,16|PIT=6pm Kickoff,16|MIA=Noon Kickoff,16|NO=Noon Kickoff,16|NYJ=Noon Kickoff,16|BAL=Noon Kickoff,16|LV=3pm Kickoff,16|KC=3pm Kickoff,16|DAL=SNF,16|DET=MNF,17|CIN=TNF,17|NE=6pm Kickoff,17|LAC=6pm Kickoff,17|TB=6pm Kickoff,17|JAX=6pm Kickoff,17|ATL=Noon Kickoff,17|CLE=Noon Kickoff,17|DAL=Noon Kickoff,17|TEN=Noon Kickoff,17|MIA=Noon Kickoff,17|NYJ=Noon Kickoff,17|CAR=Noon Kickoff,17|ARI=3pm Kickoff,17|CHI=3pm Kickoff,17|SF=SNF,17|GB=MNF".split(",").map(x => x.split("=")));
+const SLOT_ORD = ["Noon Kickoff","3pm Kickoff","3:30pm Kickoff","4pm Kickoff","6pm Kickoff","TNF","Christmas Night","Saturday Night","SNF","MNF","Kickoff TBA","Date TBD"];
+const nflSlot = x => x.tbd ? "Date TBD" : NFL_SLOT[x.g.week + "|" + x.home] || ({Thu: "TNF", Mon: "MNF"})[x.dt.dow] || "Kickoff TBA";
 function nflDays(){                               // {"2026-12-17":[{t, g, away, home, neutral, dt}]}
   const D = {}, seen = {};
   for (const [a] of NFL_TEAMS) for (const g of (NFL_SCHEDULES[a] || [])){
     if (g.bye) continue; const k = gKey(g.week, a, g.opp); if (seen[k]) continue; seen[k] = 1;
-    const dt = gameDate(g.week, a, g.opp); if (dt.tbd) continue;
+    let dt = gameDate(g.week, a, g.opp), tbd = dt.tbd; if (tbd) dt = gameDate(g.week);
     const ah = g.neutral ? !g.asHome : !g.home, away = ah ? a : g.opp, home = ah ? g.opp : a;
     const key = `${dt.y}-${pad2(dt.m)}-${pad2(dt.d)}`;
-    (D[key] = D[key] || []).push({t: a, g, away, home, neutral: !!g.neutral, dt});
+    (D[key] = D[key] || []).push({t: a, g, away, home, neutral: !!g.neutral, dt, tbd});
   }
   return D;
 }
@@ -2794,6 +2799,7 @@ function wireNFL(){
       dayKey = keys.find(k => k >= td && D[k].some(x => !resultFor(x.t, x.g))) || keys.find(k => k >= td) || keys[keys.length - 1]; }
     const i = keys.indexOf(dayKey), L = D[dayKey] || [], dt = L[0].dt, nd = Object.keys(NFLR.draft).length;
     const cur = (X, role) => { const r = seasonRec(X); return `${recStr(r.all)}${role ? ` <small>(${role === "home" ? "🏠" : "✈️"} ${recStr(r[role])})</small>` : ""}`; };
+    const lgRec = () => { const lg = [0, 0, 0]; for (const [a] of NFL_TEAMS){ const h = seasonRec(a).home; lg[0] += h[0]; lg[1] += h[1]; lg[2] += h[2]; } return recStr(lg); };
     const card = x => {
       const A = x.away, H = x.home, w = winnerOf(x.t, x.g), hyp = gKey(x.g.week, x.t, x.g.opp) in NFLR.draft;
       const b = (val, lab) => `<button type="button" class="rbtn drbtn${w === val ? " on" : ""}${w === val && hyp ? " hyp" : ""}" data-t="${x.t}" data-wk="${x.g.week}" data-w="${val}">${lab}</button>`;
@@ -2809,14 +2815,16 @@ function wireNFL(){
         ${mt}${sb.length ? `<div class="nfl-sub">🏆 ${sb.join(", ")} rematch</div>` : ""}${nflNotesHTML([A, H], x.g.week)}
         ${nflCoDetail(A, H, x.neutral ? null : "away", x.dt)}${nflCoDetail(H, A, x.neutral ? null : "home", x.dt)}
         <div class="nfl-res">${b(A, tBadge(A, "nfl") + " won")}${b("T", "Tie")}${b(H, tBadge(H, "nfl") + " won")}</div>
+        <div class="nfl-league"><span>League home record</span> <b>${lgRec()}</b></div>
         <button type="button" class="nfl-open" data-t="${A}" data-wk="${x.g.week}">Open in team view ›</button></div>`;
     };
     out.innerHTML = `<div class="nfl-top">
       <div class="stp-g"><button type="button" class="dstp" data-d="-1" aria-label="Previous day">&lt;</button><span>${dateText(dt)} · Wk ${L[0].g.week} · ${L.length} game${L.length > 1 ? "s" : ""}</span><button type="button" class="dstp" data-d="1" aria-label="Next day">&gt;</button></div>
       <div class="nfl-act"><button type="button" class="nreset" ${nd ? "" : "disabled"}>Reset</button><button type="button" class="nsave" ${nd ? "" : "disabled"}>Save${nd ? " (" + nd + ")" : ""}</button></div></div>` +
-      (nflWarnOff ? "" : nflWarnHTML()) + L.map(card).join("") + (() => { const lg = [0, 0, 0];
-        for (const [a] of NFL_TEAMS){ const h = seasonRec(a).home; lg[0] += h[0]; lg[1] += h[1]; lg[2] += h[2]; }
-        return `<div class="nfl-league"><span>League home record</span> <b>${recStr(lg)}</b></div>`; })() + (msg ? `<div class="nfl-sub">${msg}</div>` : "");
+      `<div class="nfl-league"><span>League home record</span> <b>${lgRec()}</b></div>` + (nflWarnOff ? "" : nflWarnHTML()) +
+      (() => { const G = {}; for (const x of L) (G[nflSlot(x)] = G[nflSlot(x)] || []).push(x);
+        return Object.keys(G).sort((a, b) => SLOT_ORD.indexOf(a) - SLOT_ORD.indexOf(b)).map(k => `<h3 class="nfl-slot">${k}</h3>` + G[k].map(card).join("")).join(""); })() +
+      (msg ? `<div class="nfl-sub">${msg}</div>` : "");
     setDateInfo(dt);
     const dosEl = document.getElementById("nfldos");
     if (dosEl) dosEl.textContent = NFL_SEASON + " · " + dosHTML(NFL_OPEN, NFL_CROWN, dayKey) + ` · Day ${dayKey ? dayOfYear(dt.y, dt.m, dt.d) : ""} of ${dt.y}`;
