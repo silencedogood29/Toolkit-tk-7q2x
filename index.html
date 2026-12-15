@@ -511,6 +511,33 @@ function dateInfoTick(){                                  // re-render when the 
 setInterval(dateInfoTick, 30000);
 document.addEventListener("visibilitychange", dateInfoTick);
 
+// Franchise regular-season records (StatMuse, through week 14 of 2026). CLE + SF left out until settled.
+const NFL_FR = Object.fromEntries("CHI 820-654-42,ARI 600-835-41,GB 826-617-39,NYG 735-681-35,DET 625-720-34,WAS 652-666-30,PHI 653-654-27,PIT 699-597-22,LAR 643-617-21,IND 576-528-8,BUF 509-512-8,DEN 542-478-10,KC 562-456-12,NE 566-455-9,NYJ 440-582-8,TEN 484-540-6,LV 517-502-11,LAC 507-512-11,DAL 581-440-7,MIN 556-449-11,MIA 512-430-4,ATL 409-531-6,NO 426-501-5,CIN 418-494-5,SEA 424-381-1,TB 331-474-1,CAR 234-279-1,JAX 224-290-0,BAL 280-217-1,HOU 179-222-1".split(",").map(x => { const [t, r] = x.split(" "); return [t, r.split("-").map(Number)]; }));
+NFL_FR.CLE = [528, 561, 11]; NFL_FR.SF = [616, 518, 14];        // NFL only
+const NFL_FR_PRE = {CLE: [575, 565, 14], SF: [654, 532, 16]};    // incl. AAFC 1946-49 (PFR)
+const NFL_FRH = Object.fromEntries("ARI 341-362-23,CHI 473-280-24,GB 480-245-20,NYG 412-317-17,DET 381-306-14,WAS 370-301-12,PIT 408-239-10,PHI 364-295-14,LAR 354-271-10,SF 338-229-8,CLE 297-247-6,IND 315-236-5,NE 314-194-6,LAC 281-229-5,NYJ 244-265-5,LV 288-224-3,BUF 293-219-4,TEN 276-237-2,DAL 322-187-5,KC 323-186-4,DEN 325-184-7,MIN 323-181-4,MIA 296-173-3,ATL 237-235-2,NO 228-237-1,CIN 250-205-3,SEA 245-160-0,TB 191-211-1,JAX 135-123-0,CAR 130-126-0,BAL 164-84-1,HOU 101-99-1".split(",").map(x => { const [t, r] = x.split(" "); return [t, r.split("-").map(Number)]; }));
+const NFL_FR_ASOF = 14;
+function frNow(t){                               // base + logged results after the data week: {all, home, away, pre}
+  const all = NFL_FR[t].slice(), home = (NFL_FRH[t] || [0, 0, 0]).slice(), pre = NFL_FR_PRE[t] ? NFL_FR_PRE[t].slice() : null;
+  for (const g of (NFL_SCHEDULES[t] || [])){ if (g.bye || g.week <= NFL_FR_ASOF) continue;
+    const x = resultFor(t, g); if (!x) continue; const i = x === "W" ? 0 : x === "L" ? 1 : 2;
+    all[i]++; if (pre) pre[i]++; if (g.neutral ? g.asHome : g.home) home[i]++; }
+  const away = all.map((v, i) => v - home[i]);
+  return {all, home, away, pre};
+}
+function frCardHTML(){
+  const rows = Object.keys(NFL_FR).sort().map(t => {
+    const F = frNow(t), r = F.all, nx = (NFL_SCHEDULES[t] || []).find(g => !g.bye && g.week > NFL_FR_ASOF && !resultFor(t, g));
+    let cl = "";
+    if (nx && typeof tgtHits === "function"){
+      const ctx = {team: t, opp: nx.opp, lg: "nfl", bd: bdList(t, nx.opp), sb: sbRematch(t, nx.opp), cx: cxList(nx.opp), thu: gameDate(nx.week, t, nx.opp).dow === "Thu"};
+      cl = tgtHits(t + " franchise", r[0], r[1], ctx).filter(h => !/🎯/.test(h)).slice(0, 3).map(h => `<div class="fl tg">${h}</div>`).join(""); }
+    const rs = x => x[0] + "-" + x[1] + (x[2] ? "-" + x[2] : "");
+    return `<div class="fl"><span>${tBadge(t, "nfl")}${F.pre ? " ⚠️" : ""}</span> <b>${rs(r)}</b> <small>🏠 ${rs(F.home)} · ✈️ ${rs(F.away)}</small>${nx ? ` <small>· next: ${nx.home ? "vs" : "@"} ${nx.opp}</small>` : ""}</div>` +
+      (F.pre ? `<div class="fl"><small>(incl. AAFC 1946–49: ${rs(F.pre)})</small></div>` : "") + cl;
+  }).join("");
+  return `<div class="card tool" id="frcard"><h3>Franchise records</h3><div class="nfl-sub">Regular season, all-time (NFL) · updates as you log results · ⚠️ CLE &amp; SF: AAFC years in parentheses, use with caution</div>${rows}</div>`;
+}
 const dateCardHTML = `<div class="card tool"><h3>Date to Date</h3>
   <label class="dlabel" for="d1">Start Date</label><div class="dwrap"><input class="dateinp" id="d1" type="date"><span class="dbadge" id="b-d1"></span></div>${stepper("d1")}
   <label class="dlabel" for="d2" style="margin-top:10px">End Date</label><div class="dwrap"><input class="dateinp" id="d2" type="date"><span class="dbadge" id="b-d2"></span></div>${stepper("d2")}
@@ -2329,9 +2356,9 @@ function nflGC(team){                           // "Glenn 31st G" / "Reid 451/49
   const c = NFL_CO[team]; if (!c) return "";
   const last = c.name.split(" ").pop(), ord = n => n + (["th","st","nd","rd"][(n % 100 - 20) % 10] || ["th","st","nd","rd"][n % 100] || "th");
   const all = nflGames(c, c.blocks.length > 1 ? 0 : c.cur), cur = nflGames(c, c.cur);
-  const one = (g) => g[0] === g[1] ? ord(g[0] + 1) + " G" : (g[0] + 1) + "/" + (g[1] + 1);
+  const one = (g) => g[0] === g[1] ? "G" + (g[0] + 1) : "G" + (g[0] + 1) + "/" + (g[1] + 1);
   let s = last + " " + one(all);
-  if (c.blocks.length > 1) s += ` (w/${team} ${cur[0] === cur[1] ? cur[0] + 1 : (cur[0] + 1) + "/" + (cur[1] + 1)})`;
+  if (c.blocks.length > 1) s += ` (w/${team} G${cur[0] === cur[1] ? cur[0] + 1 : (cur[0] + 1) + "/" + (cur[1] + 1)})`;
   return s;
 }
 
@@ -2562,6 +2589,7 @@ function bdList(team, opp){                       // [[name, month, day]] for bo
     const q = NFL_QB[t]; if (q) add(q[0], q[2]);
     const c = NFL_CO[t]; if (c && COACH_BDAY[t]) add(c.name.split(" ").pop(), COACH_BDAY[t]);
     for (const [n, b] of (NFL_BDX[t] || [])) add(n, b);
+    L.forEach(x => { if (x.length === 3) x.push(t); });
   }
   return L;
 }
@@ -2573,7 +2601,10 @@ function qbVsLine(team, opp, role, dt){
   const a = sp(qbTok(q.v, opp)), h = sp(qbTok(q.h, opp)), p = qbTok(q.p, opp);
   const r3 = x => x[0] + "-" + x[1] + (x[2] ? "-" + x[2] : "");
   const vn = role === "home" ? h : [a[0] - h[0], a[1] - h[1], 0];
-  let s = "🏈 " + n + " vs " + opp + " " + (a[0] + a[1] + (a[2] || 0) ? r3(a) + (ic ? " (" + ic + " " + r3(vn) + ")" : "") : "1st start vs " + opp);
+  const tot = str => (str || "").split(" ").filter(Boolean).reduce((t, x) => { const r = x.split(":")[1].split("-").map(Number); t[0] += r[0]; t[1] += r[1]; t[2] += r[2] || 0; return t; }, [0, 0, 0]);
+  const TA = tot(q.v), TH = tot(q.h), TV = role === "home" ? TH : [TA[0] - TH[0], TA[1] - TH[1], TA[2] - TH[2]];
+  const vline = ic ? "🏈 " + n + " career " + ic + " " + r3(TV) + "<br>" : "";
+  let s = vline + "🏈 " + n + " vs " + opp + " " + (a[0] + a[1] + (a[2] || 0) ? r3(a) + (ic ? " (" + ic + " " + r3(vn) + ")" : "") : "1st start vs " + opp);
   if (p) s += " · playoffs " + p;
   if (dt){ const W = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"][new Date(dt.y, dt.m - 1, dt.d).getDay()];
     const all = qbTok(q.d, W), hm = qbTok(q.d, W + "H");
@@ -2653,12 +2684,19 @@ function nflCoDetail(team, opp, role, dt){
   const ctx = dt ? {doy: dayOfYear(dt.y, dt.m, dt.d), dos: Math.round((Date.UTC(dt.y, dt.m-1, dt.d) - Date.UTC(2026, 8, 9)) / 864e5), state: TEAM_ST_NFL[role === "home" ? team : opp], team, opp, lg: "nfl", thu: new Date(dt.y, dt.m-1, dt.d).getDay() === 4, bd: bdList(team, opp), sb: sbRematch(team, opp), cx: cxList(opp)} : null;
   const V = i => { const r = nflCoV(c, i, opp); return r.v; }, L = [];
   const curI = c.cur, b = c.blocks;
-  if (FILT.team || FILT.season) L.push(recLine(`${last} with ${team} vs ${opp}`, V(curI), venue, ctx));
+  const one = b.length === 1 || (b.length === 2 && curI === 1);    // first/only coaching job
+  if (FILT.team || FILT.season) L.push(recLine(one ? `${last} vs ${opp}` : `${last} with ${team} vs ${opp}`, V(curI), venue, ctx));
+  const vt = i => { const t = [0,0,0,0,0,0,0,0]; let ok = true;            // record at this venue vs all teams
+    for (const o of Object.keys(b[i][2])){ const r = nflCoV(c, i, o).v; r.forEach((x, j) => { if (x === null || x === undefined) ok = false; else t[j] += x; }); }
+    return ok ? t : null; };
+  if (venue){ const ic = venue === "home" ? "🏠" : "✈️", vv = x => venue === "home" ? [x[2], x[3]] : [x[0] - x[2], x[1] - x[3]];
+    const cv = vt(curI); if (cv){ const [w, l] = vv(cv); L.push(`<div class="fl"><span>${one ? "" : "With " + team + " "}${ic} all teams</span> <b>${w}-${l}</b></div>`); }
+    if (!one && b.length > 1){ const av = vt(0); if (av){ const [w, l] = vv(av); L.push(`<div class="fl"><span>Career ${ic} all teams</span> <b>${w}-${l}</b></div>`); } } }
   if (FILT.career && b.length > 1) L.push(recLine(`${last} career vs ${opp}`, V(0), venue, ctx));
-  if (FILT.stint && b.length > 2) for (let i = 1; i < b.length; i++) if (i !== curI) L.push(recLine(b[i][0], V(i), venue, ctx));
+  if (FILT.stint && !one && b.length > 2) for (let i = 1; i < b.length; i++) if (i !== curI) L.push(recLine(b[i][0], V(i), venue, ctx));
   if (FILT.wd && dt){
     const dk = {Sun:"sun", Mon:"mon", Thu:"thu"}[dt.dow];
-    for (const i of [curI, ...(FILT.career ? [0] : [])]){
+    for (const i of [...new Set([curI, ...(FILT.career && !one ? [0] : [])])]){
       const days = b[i][1]; if (!dk || !days[dk]) continue;
       const r = days[dk], h = days[dk + "_home"], po = days[dk + "_po"];
       L.push(recLine(`${b[i][0]} on ${dt.dow}`, [r[0], r[1], h ? h[0] : null, h ? h[1] : null, po ? po[0] - r[0] : null, po ? po[1] - r[1] : null, null, null], venue, ctx));
@@ -2735,12 +2773,16 @@ function wireNFL(){
     const card = x => {
       const A = x.away, H = x.home, w = winnerOf(x.t, x.g), hyp = gKey(x.g.week, x.t, x.g.opp) in NFLR.draft;
       const b = (val, lab) => `<button type="button" class="rbtn drbtn${w === val ? " on" : ""}${w === val && hyp ? " hyp" : ""}" data-t="${x.t}" data-wk="${x.g.week}" data-w="${val}">${lab}</button>`;
-      const sb = sbRematch(A, H);
+      const sb = sbRematch(A, H), hh = h2hNow(A, H), od = n => n + (["th","st","nd","rd"][n % 100 > 10 && n % 100 < 14 ? 0 : n % 10] || "th");
+      let mt = "";
+      if (hh){ const n = hh.reg[0] + hh.reg[1] + hh.reg[2] + 1, na = hh.all[0] + hh.all[1] + hh.all[2] + 1;
+        const sc = [A, H].filter(t => STATE_NO[TEAM_ST_NFL[t]] === n || STATE_NO[TEAM_ST_NFL[t]] === na).map(t => `🗺️ ${TEAM_ST_NFL[t]} = ${STATE_NO[TEAM_ST_NFL[t]]}th state`);
+        mt = `<div class="nfl-sub">All-time: ${tBadge(A, "nfl")} ${recStr(hh.reg)} <small>(${recStr(hh.all)} w/ playoffs)</small> · ${od(n)} meeting (${od(na)} incl. playoffs)${sc.length ? "<br>" + sc.join(" · ") : ""}</div>`; }
       return `<div class="card nfl-dg"><div class="nfl-vs">
         <div class="nfl-side"><div class="nfl-name">${tBadge(A, "nfl")}</div><div class="nfl-cur">${cur(A, x.neutral ? null : "away")}</div>${nflCoLine(A, H, x.neutral ? null : "away")}${nflBk(A, x.g.week)}</div>
         <div class="nfl-at">${x.neutral ? "vs" : "@"}</div>
         <div class="nfl-side"><div class="nfl-name">${tBadge(H, "nfl")}</div><div class="nfl-cur">${cur(H, x.neutral ? null : "home")}</div>${nflCoLine(H, A, x.neutral ? null : "home")}${nflBk(H, x.g.week)}</div></div>
-        ${sb.length ? `<div class="nfl-sub">🏆 ${sb.join(", ")} rematch</div>` : ""}${nflNotesHTML([A, H], x.g.week)}
+        ${mt}${sb.length ? `<div class="nfl-sub">🏆 ${sb.join(", ")} rematch</div>` : ""}${nflNotesHTML([A, H], x.g.week)}
         ${nflCoDetail(A, H, x.neutral ? null : "away", x.dt)}${nflCoDetail(H, A, x.neutral ? null : "home", x.dt)}
         <div class="nfl-res">${b(A, tBadge(A, "nfl") + " won")}${b("T", "Tie")}${b(H, tBadge(H, "nfl") + " won")}</div>
         <button type="button" class="nfl-open" data-t="${A}" data-wk="${x.g.week}">Open in team view ›</button></div>`;
@@ -2755,6 +2797,7 @@ function wireNFL(){
     out._keys = keys;
   }
   function draw(){
+    const fw = document.getElementById("frwrap"); if (fw) fw.innerHTML = frCardHTML();
     if (mode === "day") return drawDay();
     if (!team){ out.innerHTML = ""; return; }
     const S = sched(), T = TEAM[team];
@@ -3000,7 +3043,7 @@ function dateSpan(v1, v2, inclusive = true){
 }
 
 function renderNumPropsPage(box){
-  box.innerHTML = nflCardHTML + dateInfoCardHTML + `<div id="npres"></div>` + dateCardHTML + gemCardHTML;
+  box.innerHTML = nflCardHTML + dateInfoCardHTML + `<div id="npres"></div>` + `<div id="frwrap"></div>` + dateCardHTML + gemCardHTML;
   dateInfoGame = null; dateInfoToday = false; dateInfoKey = ""; dateInfoTick();
   $("#dinfo").addEventListener("click", e => { if (e.target.closest(".dtog")){ dateInfoToday = !dateInfoToday; renderDateInfo(); } });
   wireGematria();
@@ -4694,31 +4737,31 @@ function tgtHits(label, w, l, ctx){                // can one more W or L line t
     for (const [v, how] of keys) for (const [tv, tn] of T) if (v === tv) out.push(`🎯 A ${r} makes ${label} ${nw}-${nl} (${how} = ${tn})`);
     const SM = ctx.lg === "nba" ? TEAM_ST : TEAM_ST_NFL, g = nw + nl;     // state clue: meeting # = either team's state #
     for (const t of [ctx.team, ctx.opp]){ const st = SM[t], n = STATE_NO[st];
-      if (n && g === n) out.push(`🗺️ State clue: ${g}th meeting/game, ${st} = ${n}th state${st === "UT" || st === "OK" ? " (" + st + " is " + n + ")" : ""}`); }
+      if (n && g === n) out.push(`🗺️ State clue: a ${r} = ${label} game ${g}, ${st} = ${n}th state${st === "UT" || st === "OK" ? " (" + st + " is " + n + ")" : ""}`); }
     for (const [nm, bm, bdd] of (ctx.bd || [])){          // birthday clue: 5/8 -> 5-8, 58th
       const md = +("" + bm + bdd), how = nw === bm && nl === bdd ? nw + "-" + nl : nw === md ? "W" + nw : nl === md ? "L" + nl : g === md ? "game " + g : "";
       if (how) out.push(`🎂 Bday clue: a ${r} makes ${label} ${nw}-${nl} (${how} · ${nm} ${bm}/${bdd})`); }
-    for (const [v, who] of (ctx.cx || [])) for (const [x, k] of [[nw, "W"], [nl, "L"], [g, "game "]])
+    const chg = r === "win" ? [[nw, "W"], [g, "game "]] : [[nl, "L"], [g, "game "]];      // only the number that moves
+    for (const [v, who] of (ctx.cx || [])) for (const [x, k] of chg)
       if (x === v) out.push(`🔗 Cross clue: a ${r} makes ${label} ${nw}-${nl} (${k}${x} = ${who})`);
     for (const n of (ctx.sb || [])){                     // SB rematch clue
       const how = nw === n ? "W" + n : nl === n ? "L" + n : g === n ? "game " + n : +("" + nw + nl) === n ? nw + "-" + nl : "";
       if (how) out.push(`🏆 SB ${n} clue: a ${r} makes ${label} ${nw}-${nl} (${how})`); }
     const sf = ctx.opp === "SF" || ctx.team === "SF" ? " · vs 49ers today!" : (ctx.lg === "nfl" && (NFL_SCHEDULES[ctx.team] || []).some(x => x.opp === "SF") ? " · 49ers on schedule" : "");
-    for (const [v, k] of [[nw, "W"], [nl, "L"], [g, "game "]]) if (v >= 49 && (v % 100 === 49 || /^\d*40+9$/.test("" + v))) out.push(`4️⃣9️⃣ a ${r} makes ${label} ${nw}-${nl} (${k}${v})${sf}`);
+    for (const [v, k] of chg) if (v >= 49 && (v % 100 === 49 || /^\d*40+9$/.test("" + v))) out.push(`4️⃣9️⃣ a ${r} makes ${label} ${nw}-${nl} (${k}${v})${sf}`);
     if (ctx.thu && (nw === 35 || nl === 35 || (nw === 3 && nl === 5) || g === 35)) out.push(`🟣 35 Thur: a ${r} makes ${label} ${nw}-${nl}`);
   }
   return out.concat(lookAhead(label, w, l, ctx));
 }
 function lookAhead(label, w, l, ctx){              // 🔭 2-3 games away from a bday / cross / SB number
   const T = [];
-  for (const [nm, bm, bd] of (ctx.bd || [])) T.push([+("" + bm + bd), nm + " " + bm + "/" + bd], [[bm, bd], nm + " bday " + bm + "-" + bd]);
-  for (const [v, who] of (ctx.cx || [])) T.push([v, who]);
-  for (const n of (ctx.sb || [])) T.push([n, "SB " + n]);
+  // only targets that stay with this team over its next games (its own QB/coach birthdays)
+  for (const [nm, bm, bd, tm] of (ctx.bd || [])) if (tm === ctx.team) T.push([+("" + bm + bd), nm + " " + bm + "/" + bd], [[bm, bd], nm + " bday " + bm + "-" + bd]);
   const out = [];
   for (const k of [2, 3]) for (const [nw, nl, r] of [[w + k, l, k + " more W"], [w, l + k, k + " more L"]])
     for (const [t, who] of T){
       const hit = Array.isArray(t) ? (nw === t[0] && nl === t[1]) : (nw === t || nl === t);
-      if (hit) out.push(`🔭 ${r}: ${label} ${nw}-${nl} (${who})`); }
+      if (hit) out.push(`🔭 over the next ${k}+ games, ${r}: ${label} ${nw}-${nl} (${who})`); }
   return out.slice(0, 3);
 }
 function recLine(label, v, venue, ctx){            // v = [W,L,hW,hL,pW,pL,phW,phL]
