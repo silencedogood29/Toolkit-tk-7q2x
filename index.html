@@ -75,7 +75,8 @@ button{font:inherit;cursor:pointer}
 .nfl-dg{margin:10px 0;padding:8px}.nfl-open,.nday{margin-top:6px;padding:3px 10px;border-radius:8px;border:1px solid var(--gold);background:transparent;color:var(--gold)}
 .nfl-warn{margin:8px 0;padding:8px 10px;border:2px solid #ff7a1a;border-radius:10px;background:#3a1a08;color:#ffd2b0;font-size:.88rem}
 .nfl-warn button{margin:3px 2px;padding:3px 8px;border-radius:8px;border:1px solid #ff7a1a;background:#5a2a10;color:#fff}
-.nfl-notes{margin:6px 0}.nfl-nadd,.nfl-ndel{padding:2px 8px;border-radius:8px;border:1px solid var(--gold);background:transparent;color:var(--gold)}
+.nfl-nrow{text-align:right}.nfl-nchip,.nfl-nnum{margin:2px;padding:2px 8px;border-radius:8px;border:1px solid var(--gold);background:transparent;color:var(--gold)}.nfl-nchip.on,.nfl-nnum.on{background:var(--gold);color:#000}
+.nfl-notes{margin:6px 0}.nfl-ndel{padding:2px 8px;border-radius:8px;border:1px solid var(--gold);background:transparent;color:var(--gold)}
 .nfl-bk{margin-top:12px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .nfl-bk textarea{width:100%;background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;font-size:.72rem;padding:6px}
 .nfl-row .nstp{width:30px;height:34px}
@@ -2723,11 +2724,20 @@ function nflNotesHTML(teams, wk){
   const L = NFLN.map((n, i) => [n, i]).filter(([n]) => teams.includes(n.t) && wk >= n.a && wk <= n.b);
   return `<div class="nfl-notes">` + L.map(([n, i]) => `<div class="nba-nl"><span class="nba-flag">⚑</span><div>${tBadge(n.t, "nfl")} ${n.x.replace(/</g,"&lt;")}` +
     `<div class="nba-note">wk ${n.a}${n.b > n.a ? "–" + n.b : ""}${wk === n.b ? " · ⏳ last game for this note" : ""} <button type="button" class="nfl-ndel" data-i="${i}">✕</button></div></div></div>`).join("") +
-    `<button type="button" class="nfl-nadd">📝 Add note</button></div>`;
+    (NFLNE && NFLNE.wk === wk && NFLNE.a === teams[0] ? nflNoteEd(teams) :
+    `<div class="nfl-nrow"><button type="button" class="nba-plus nfl-nadd" data-a="${teams[0]}" data-h="${teams[1]}" data-wk="${wk}" aria-label="Add note">+</button></div>`) + `</div>`;
 }
 // Super Bowls 1-60 in order: "winner loser" (current franchise codes)
 const NFL_SB = "GB KC,GB LV,NYJ IND,KC MIN,IND DAL,DAL MIA,MIA WAS,MIA MIN,PIT MIN,PIT DAL,LV MIN,DAL DEN,PIT DAL,PIT LAR,LV PHI,SF CIN,WAS MIA,LV WAS,SF MIA,CHI NE,NYG DEN,WAS DEN,SF CIN,SF DEN,NYG BUF,WAS BUF,DAL BUF,DAL BUF,SF LAC,DAL PIT,GB NE,DEN GB,DEN ATL,LAR TEN,BAL NYG,NE LAR,TB LV,NE CAR,NE PHI,PIT SEA,IND CHI,NYG NE,PIT ARI,NO IND,GB PIT,NYG NE,BAL SF,SEA DEN,NE SEA,DEN CAR,NE ATL,PHI NE,NE LAR,KC SF,TB KC,LAR CIN,KC PHI,KC SF,PHI KC,SEA NE".split(",");
 const sbRematch = (a, b) => NFL_SB.map((x, i) => [x.split(" "), i + 1]).filter(([p]) => p.includes(a) && p.includes(b)).map(([, n]) => n);
+let NFLNE = null;                                  // open note editor {a, h, wk, teams:[], n}
+function nflNoteEd(teams){
+  const e = NFLNE, chip = (t) => `<button type="button" class="nfl-nchip${e.teams.includes(t) ? " on" : ""}" data-nt="${t}">${tBadge(t, "nfl")}</button>`;
+  return `<div class="nba-ned"><div class="nba-chips">For: ${teams.map(chip).join(" ")}</div>
+    <div class="nba-chips">Games: ${[1, 2, 3].map(n => `<button type="button" class="nfl-nnum${e.n === n ? " on" : ""}" data-nn="${n}">${n}</button>`).join(" ")}</div>
+    <textarea class="gem-input nfl-ntxt" rows="3" placeholder="Note...">${(e.txt || "").replace(/</g, "&lt;")}</textarea>
+    <div><button type="button" class="nfl-nsave nba-plus" style="width:auto;padding:2px 10px">Save</button> <button type="button" class="nfl-ncan nba-plus" style="width:auto;padding:2px 10px">Cancel</button></div></div>`;
+}
 const NFL_SEASON = "107th season · Super Bowl 61";
 let nflLater = 0;
 function nflMissed(){                              // past games (before today) with no result saved
@@ -2887,11 +2897,16 @@ function wireNFL(){
     if (e.target.closest(".nfl-wlater")){ nflLater = 2; draw(); return; }
     const jp = e.target.closest(".nfl-jump");
     if (jp){ pick(jp.dataset.t); idx = sched().findIndex(x => x.week === +jp.dataset.w); draw(); return; }
-    if (e.target.closest(".nfl-nadd")){ const g = sched()[idx]; if (!g || g.bye) return;
-      const x = prompt("Note text:"); if (!x || !x.trim()) return;
-      const tm = (prompt(`Which team? ${team} or ${g.opp}`, team) || team).toUpperCase().trim();
-      const n = +(prompt("Show for how many games? (1-3)", "1") || 1);
-      NFLN.push({t: tm, a: g.week, b: g.week + Math.max(0, Math.min(2, n - 1)), x: x.trim()}); nflNSave(); draw(); return; }
+    const na = e.target.closest(".nfl-nadd");
+    if (na){ NFLNE = {a: na.dataset.a, h: na.dataset.h, wk: +na.dataset.wk, teams: [na.dataset.a, na.dataset.h], n: 1, txt: ""}; draw(); return; }
+    const tx = out.querySelector(".nfl-ntxt"); if (NFLNE && tx) NFLNE.txt = tx.value;
+    const nc = e.target.closest(".nfl-nchip");
+    if (nc){ const t = nc.dataset.nt, L = NFLNE.teams; NFLNE.teams = L.includes(t) ? L.filter(x => x !== t) : [...L, t]; draw(); return; }
+    const nn = e.target.closest(".nfl-nnum"); if (nn){ NFLNE.n = +nn.dataset.nn; draw(); return; }
+    if (e.target.closest(".nfl-ncan")){ NFLNE = null; draw(); return; }
+    if (e.target.closest(".nfl-nsave")){ const x = (NFLNE.txt || "").trim();
+      if (x && NFLNE.teams.length){ for (const t of NFLNE.teams) NFLN.push({t, a: NFLNE.wk, b: NFLNE.wk + NFLNE.n - 1, x}); nflNSave(); }
+      NFLNE = null; draw(); return; }
     const nde = e.target.closest(".nfl-ndel");
     if (nde){ if (confirm("Delete this note?")){ NFLN.splice(+nde.dataset.i, 1); nflNSave(); draw(); } return; }
     const co = e.target.closest(".nfl-co");
