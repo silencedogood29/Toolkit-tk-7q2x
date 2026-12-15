@@ -73,6 +73,8 @@ button{font:inherit;cursor:pointer}
 .rbtn.on.hyp{border-style:dashed}
 .nfl-hyp{color:var(--gold)}
 .pl-row{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.pl-b{margin:0;padding:4px 10px;font-size:.85rem;font-weight:700}.pl-b.on{background:var(--gold);color:#000}
+.nfl-dayhd{margin:18px 0 2px;padding:6px 10px;border-left:6px solid #3fa7ff;background:#14263a;border-radius:6px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:.9rem}
+.tmstp{background:none;border:none;color:var(--gold);font-size:1.3rem;padding:0 6px}
 .nfl-slot{margin:16px 0 4px;font-size:1rem;color:var(--gold);border-bottom:1px solid var(--gold)}
 .nfl-dg{margin:10px 0;padding:8px}.nfl-open,.nday{margin-top:6px;padding:3px 10px;border-radius:8px;border:1px solid var(--gold);background:transparent;color:var(--gold)}
 .nfl-warn{margin:8px 0;padding:8px 10px;border:2px solid #ff7a1a;border-radius:10px;background:#3a1a08;color:#ffd2b0;font-size:.88rem}
@@ -2824,14 +2826,18 @@ function wireNFL(){
   let anchor = null;      // "follow" mode: {week, start} = week of the first what-if win/loss, and the team you were viewing then
   const sched = () => (NFL_SCHEDULES[team] || []).slice().sort((a, b) => a.week - b.week);
 
-  let mode = "day", dayKey = null;
+  let mode = "day", dayKey = null, nflWk = 0;
   function drawDay(){
     const D = nflDays(), keys = Object.keys(D).sort();
     if (!dayKey){ const t = new Date(), td = `${t.getFullYear()}-${pad2(t.getMonth()+1)}-${pad2(t.getDate())}`;
       dayKey = keys.find(k => k >= td && D[k].some(x => !resultFor(x.t, x.g))) || keys.find(k => k >= td) || keys[keys.length - 1]; }
-    const i = keys.indexOf(dayKey), L = D[dayKey] || [], dt = L[0].dt, nd = Object.keys(NFLR.draft).length;
+    const WK = {}; for (const k of keys) (WK[D[k][0].g.week] = WK[D[k][0].g.week] || []).push(k);
+    if (!nflWk) nflWk = D[dayKey][0].g.week;
+    const wks = Object.keys(WK).map(Number).sort((a, b) => a - b), days = WK[nflWk] || [];
+    dayKey = days[0]; const L = days.flatMap(k => D[k]), dt = D[dayKey][0].dt, nd = Object.keys(NFLR.draft).length;
     const cur = (X, role) => { const r = seasonRec(X); return `${recStr(r.all)}${role ? ` <small>(${role === "home" ? "🏠" : "✈️"} ${recStr(r[role])})</small>` : ""}`; };
     const lgRec = () => { const lg = [0, 0, 0]; for (const [a] of NFL_TEAMS){ const h = seasonRec(a).home; lg[0] += h[0]; lg[1] += h[1]; lg[2] += h[2]; } return recStr(lg); };
+    const ta = (t, wk, d) => `<button type="button" class="tmstp" data-t="${t}" data-wk="${wk}" data-d="${d}" aria-label="${d < 0 ? "Previous" : "Next"} ${t} game">${d < 0 ? "‹" : "›"}</button>`;
     const card = x => {
       const A = x.away, H = x.home, w = winnerOf(x.t, x.g), hyp = gKey(x.g.week, x.t, x.g.opp) in NFLR.draft;
       const b = (val, lab) => `<button type="button" class="rbtn drbtn${w === val ? " on" : ""}${w === val && hyp ? " hyp" : ""}" data-t="${x.t}" data-wk="${x.g.week}" data-w="${val}">${lab}</button>`;
@@ -2841,9 +2847,9 @@ function wireNFL(){
         const sc = [A, H].filter(t => STATE_NO[TEAM_ST_NFL[t]] === n || STATE_NO[TEAM_ST_NFL[t]] === na).map(t => `🗺️ ${TEAM_ST_NFL[t]} = ${STATE_NO[TEAM_ST_NFL[t]]}th state`);
         mt = `<div class="nfl-sub">All-time: ${tBadge(A, "nfl")} ${recStr(hh.reg)} <small>(${recStr(hh.all)} w/ playoffs)</small> · ${od(n)} meeting (${od(na)} incl. playoffs)${sc.length ? "<br>" + sc.join(" · ") : ""}</div>`; }
       return `<div class="card nfl-dg"><div class="nfl-vs">
-        <div class="nfl-side"><div class="nfl-name">${tBadge(A, "nfl")}</div><div class="nfl-cur">${cur(A, x.neutral ? null : "away")}</div>${nflCoLine(A, H, x.neutral ? null : "away")}${plRow(A, H)}${nflBk(A, x.g.week)}</div>
+        <div class="nfl-side"><div class="nfl-name">${ta(A, x.g.week, -1)}${tBadge(A, "nfl")}${ta(A, x.g.week, 1)}</div><div class="nfl-cur">${cur(A, x.neutral ? null : "away")}</div>${nflCoLine(A, H, x.neutral ? null : "away")}${plRow(A, H)}${nflBk(A, x.g.week)}</div>
         <div class="nfl-at">${x.neutral ? "vs" : "@"}</div>
-        <div class="nfl-side"><div class="nfl-name">${tBadge(H, "nfl")}</div><div class="nfl-cur">${cur(H, x.neutral ? null : "home")}</div>${nflCoLine(H, A, x.neutral ? null : "home")}${plRow(H, A)}${nflBk(H, x.g.week)}</div></div>
+        <div class="nfl-side"><div class="nfl-name">${ta(H, x.g.week, -1)}${tBadge(H, "nfl")}${ta(H, x.g.week, 1)}</div><div class="nfl-cur">${cur(H, x.neutral ? null : "home")}</div>${nflCoLine(H, A, x.neutral ? null : "home")}${plRow(H, A)}${nflBk(H, x.g.week)}</div></div>
         ${mt}${sb.length ? `<div class="nfl-sub">🏆 ${sb.join(", ")} rematch</div>` : ""}${nflNotesHTML([A, H], x.g.week)}
         ${nflCoDetail(A, H, x.neutral ? null : "away", x.dt)}${qbPanel(A, H, x.neutral ? null : "away", x.dt)}${teamPanel(A, H, x.neutral ? null : "away", x.dt)}
         ${nflCoDetail(H, A, x.neutral ? null : "home", x.dt)}${qbPanel(H, A, x.neutral ? null : "home", x.dt)}${teamPanel(H, A, x.neutral ? null : "home", x.dt)}
@@ -2852,16 +2858,18 @@ function wireNFL(){
         <button type="button" class="nfl-open" data-t="${A}" data-wk="${x.g.week}">Open in team view ›</button></div>`;
     };
     out.innerHTML = `<div class="nfl-top">
-      <div class="stp-g"><button type="button" class="dstp" data-d="-1" aria-label="Previous day">&lt;</button><span>${dateText(dt)} · Wk ${L[0].g.week} · ${L.length} game${L.length > 1 ? "s" : ""}</span><button type="button" class="dstp" data-d="1" aria-label="Next day">&gt;</button></div>
+      <div class="stp-g"><button type="button" class="dstp" data-d="-1" aria-label="Previous week">&lt;</button><span>Week ${nflWk} · ${L.length} games</span><button type="button" class="dstp" data-d="1" aria-label="Next week">&gt;</button></div>
       <div class="nfl-act"><button type="button" class="nreset" ${nd ? "" : "disabled"}>Reset</button><button type="button" class="nsave" ${nd ? "" : "disabled"}>Save${nd ? " (" + nd + ")" : ""}</button></div></div>` +
       `<div class="nfl-league"><span>League home record</span> <b>${lgRec()}</b></div>` + (nflWarnOff ? "" : nflWarnHTML()) +
-      (() => { const G = {}; for (const x of L) (G[nflSlot(x)] = G[nflSlot(x)] || []).push(x);
-        return Object.keys(G).sort((a, b) => SLOT_ORD.indexOf(a) - SLOT_ORD.indexOf(b)).map(k => `<h3 class="nfl-slot">${k}</h3>` + G[k].map(card).join("")).join(""); })() +
+      days.map(k => { const G = {}, dd = D[k][0].dt, tb = D[k].every(x => x.tbd);
+        for (const x of D[k]) (G[nflSlot(x)] = G[nflSlot(x)] || []).push(x);
+        return `<div class="nfl-dayhd"><b>${tb ? "Date TBD" : dateText(dd)}</b><span>${tb ? "" : dosHTML(NFL_OPEN, NFL_CROWN, k) + " · Day " + dayOfYear(dd.y, dd.m, dd.d)}</span></div>` +
+          Object.keys(G).sort((a, b) => SLOT_ORD.indexOf(a) - SLOT_ORD.indexOf(b)).map(sk => (sk === "Date TBD" && tb ? "" : `<h3 class="nfl-slot">${sk}</h3>`) + G[sk].map(card).join("")).join(""); }).join("") +
       (msg ? `<div class="nfl-sub">${msg}</div>` : "");
     setDateInfo(dt);
     const dosEl = document.getElementById("nfldos");
-    if (dosEl) dosEl.textContent = NFL_SEASON + " · " + dosHTML(NFL_OPEN, NFL_CROWN, dayKey) + ` · Day ${dayKey ? dayOfYear(dt.y, dt.m, dt.d) : ""} of ${dt.y}`;
-    out._keys = keys;
+    if (dosEl) dosEl.textContent = NFL_SEASON + " · Week " + nflWk;
+    out._keys = wks;
   }
   function draw(){
     const fw = document.getElementById("frwrap"); if (fw) fw.innerHTML = frCardHTML();
@@ -2913,7 +2921,7 @@ function wireNFL(){
     const note = nd ? `<div class="nfl-sub nfl-hyp">What-if: ${nd} unsaved. Tap Save (top right) to keep, Reset to undo.${fol}</div>` : (msg ? `<div class="nfl-sub">${msg}</div>` : "");
     out.innerHTML = `<div class="nfl-top">
       <div class="stp-g"><button type="button" class="nstp" data-n="-1" aria-label="Previous week">&lt;</button><span>Week ${g.week}${tag}</span><button type="button" class="nstp" data-n="1" aria-label="Next week">&gt;</button></div>
-      <div class="nfl-act"><button type="button" class="nday">📅 Day</button><button type="button" class="nreset" ${nd || anchor ? "" : "disabled"}>Reset</button><button type="button" class="nsave" ${nd ? "" : "disabled"}>Save${nd ? " (" + nd + ")" : ""}</button></div></div>` + (nflWarnOff ? "" : nflWarnHTML()) + body + resBtns + league + note;
+      <div class="nfl-act"><button type="button" class="nday">📅 Week</button><button type="button" class="nreset" ${nd || anchor ? "" : "disabled"}>Reset</button><button type="button" class="nsave" ${nd ? "" : "disabled"}>Save${nd ? " (" + nd + ")" : ""}</button></div></div>` + (nflWarnOff ? "" : nflWarnHTML()) + body + resBtns + league + note;
     setDateInfo(dt);
     const dosEl = document.getElementById("nfldos");
     if (dosEl) dosEl.textContent = NFL_SEASON + " · " + dosHTML(NFL_OPEN, NFL_CROWN, `${dt.y}-${String(dt.m).padStart(2,"0")}-${String(dt.d).padStart(2,"0")}`) + ` · Day ${dayOfYear(dt.y, dt.m, dt.d)} of ${dt.y}`;
@@ -2947,8 +2955,11 @@ function wireNFL(){
       try { localStorage.setItem("nflBackupV1", JSON.stringify(NFLBK)); } catch(err){}
       draw(); return; }
     const ds = e.target.closest(".dstp");
-    if (ds){ const k = out._keys || [], i = k.indexOf(dayKey) + (+ds.dataset.d); if (i >= 0 && i < k.length) dayKey = k[i]; msg = ""; draw(); return; }
-    if (e.target.closest(".nday")){ if (team){ const g = sched()[idx]; if (g && !g.bye){ const d = gameDate(g.week, team, g.opp); if (!d.tbd) dayKey = `${d.y}-${pad2(d.m)}-${pad2(d.d)}`; } } mode = "day"; msg = ""; draw(); return; }
+    if (ds){ const k = out._keys || [], i = k.indexOf(nflWk) + (+ds.dataset.d); if (i >= 0 && i < k.length) nflWk = k[i]; msg = ""; draw(); return; }
+    const ts = e.target.closest(".tmstp");
+    if (ts){ pick(ts.dataset.t); const S = sched(), j = S.findIndex(x => x.week === +ts.dataset.wk) + (+ts.dataset.d);
+      idx = Math.max(0, Math.min(S.length - 1, j)); draw(); return; }
+    if (e.target.closest(".nday")){ if (team){ const g = sched()[idx]; if (g && !g.bye){ const d = gameDate(g.week, team, g.opp); nflWk = g.week; } } mode = "day"; msg = ""; draw(); return; }
     const op = e.target.closest(".nfl-open");
     if (op){ pick(op.dataset.t); idx = sched().findIndex(x => x.week === +op.dataset.wk); draw(); return; }
     const dr = e.target.closest(".drbtn");
