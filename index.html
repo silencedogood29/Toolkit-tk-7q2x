@@ -72,6 +72,9 @@ button{font:inherit;cursor:pointer}
 .rbtn.on{border-color:var(--gold);background:var(--brown);font-weight:700}
 .rbtn.on.hyp{border-style:dashed}
 .nfl-hyp{color:var(--gold)}
+.nfl-warn{margin:8px 0;padding:8px 10px;border:2px solid #ff7a1a;border-radius:10px;background:#3a1a08;color:#ffd2b0;font-size:.88rem}
+.nfl-warn button{margin:3px 2px;padding:3px 8px;border-radius:8px;border:1px solid #ff7a1a;background:#5a2a10;color:#fff}
+.nfl-notes{margin:6px 0}.nfl-nadd,.nfl-ndel{padding:2px 8px;border-radius:8px;border:1px solid var(--gold);background:transparent;color:var(--gold)}
 .nfl-bk{margin-top:12px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .nfl-bk textarea{width:100%;background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;font-size:.72rem;padding:6px}
 .nfl-row .nstp{width:30px;height:34px}
@@ -190,7 +193,7 @@ td:last-child{word-break:break-all;font-variant-numeric:tabular-nums}
 .nba-ss{font-size:.8rem;margin-left:6px;color:var(--muted)}
 .nba-ss small{font-size:.7rem}
 .nfl-co{display:block;margin-top:4px;font-size:.78rem;background:var(--panel2);border:1px solid var(--line);border-radius:8px;color:var(--text);padding:3px 6px;width:100%}
-.tb{display:inline-block;min-width:28px;padding:1px 4px;border:2px solid;border-radius:6px;color:#fff;font-weight:700;font-size:.76rem;line-height:1.2;text-align:center;letter-spacing:.4px;text-shadow:0 0 2px #000,0 0 2px #000;vertical-align:middle}
+.tb{display:inline-block;min-width:38px;padding:3px 7px;border:3px solid;border-radius:999px;color:#fff;font-weight:900;font-size:.9rem;line-height:1.2;text-align:center;letter-spacing:.4px;text-shadow:0 0 2px #000,0 0 2px #000;vertical-align:middle}
 .nfl-gc{font-size:.72rem;color:var(--gold);margin-top:4px}
 .more-t{font-size:.72rem;margin-top:6px;background:none;border:1px dashed var(--gold);color:var(--gold);border-radius:7px;padding:2px 8px}
 .more-b{margin-top:4px;padding:4px 6px;border-left:2px solid var(--gold)}
@@ -2335,9 +2338,10 @@ function nflCoLine(team, opp, role){
   const c = NFL_CO[team]; if (!c) return `<div class="nfl-sub">Coach data coming</div>`;
   const {v, t} = nflCoV(c, c.cur, opp), N = x => x === null || x === undefined;
   const ic = role === "home" ? "🏠" : role === "away" ? "✈️" : "";
-  const sp = N(v[2]) || !ic ? "" : ` <small>${ic}${role === "home" ? v[2] + "-" + v[3] : (v[0]-v[2]) + "-" + (v[1]-v[3])}</small>`;
+  const z = v[0] + v[1] + t === 0, vw = role === "home" ? v[2] : v[0] - v[2], vl = role === "home" ? v[3] : v[1] - v[3];
+  const sp = z || N(v[2]) || !ic || vw + vl === v[0] + v[1] ? "" : ` <small>(${ic} ${vw}-${vl})</small>`;
   const k = team + "|" + opp;
-  return `<div class="nfl-gc">${nflGC(team)}</div><button type="button" class="nfl-co" data-co="${k}">${c.name.split(" ").pop()} vs ${opp} <b>${v[0]}-${v[1]}${t ? "-" + t : ""}</b>${sp} ${nflOpen[k] ? "▾" : "›"}</button>`;
+  return `<div class="nfl-gc">${nflGC(team)}</div><button type="button" class="nfl-co" data-co="${k}">${c.name.split(" ").pop()} vs ${opp} <b>${z ? "1st meeting" : v[0] + "-" + v[1] + (t ? "-" + t : "")}</b>${sp} ${nflOpen[k] ? "▾" : "›"}</button>`;
 }
 
 const MORE = {};                                // second-level drop-down, per team|opp
@@ -2367,7 +2371,7 @@ const NFL_QB = {
 KC:["Mahomes",15,"1995-09-17",139,139,104,35,0,21,21,17,4,14],
 BUF:["Allen",17,"1996-05-21",141,140,99,41,0,15,15,8,7,14],
 PIT:["Rudolph",2,"1995-07-17",40,21,11,9,1,2,1,0,1,13],
-JAX:["Lawrence",16,"1999-10-06",89,89,43,46,0,3,3,1,2,14],
+JAX:["Lawrence",16,"1999-10-06",89,89,43,46,0,3,3,1,2,13],
 MIN:["Cousins",8,"1988-08-19",188,181,96,83,2,5,4,1,3,14],
 NE:["DeVito",16,"1998-08-07",18,11,5,6,0,0,0,0,0,14],
 CIN:["Burrow",9,"1996-12-10",90,90,52,37,1,7,7,5,2,14],
@@ -2380,7 +2384,202 @@ CHI:["Williams",18,"2001-11-18",44,44,25,19,0,2,2,1,1,14],
 DEN:["Nix",10,"2000-02-25",47,47,34,13,0,2,2,1,1,14],
 NYJ:["Smith",7,"1990-10-10",122,111,46,65,0,1,1,0,1,14],
 IND:["Richardson",5,"2002-05-22",21,17,9,8,0,0,0,0,0,14],
-PHI:["Milton",14,"2000-03-06",10,5,2,3,0,0,0,0,0,14]};
+PHI:["Milton",14,"2000-03-06",10,5,2,3,0,0,0,0,0,14],
+LAC:["Herbert",10,"1998-03-10",107,107,54,53,0,3,3,0,3,14],
+WAS:["Daniels",5,"2000-12-18",35,35,19,15,1,3,3,2,1,14],
+HOU:["Stroud",7,"2001-10-03",59,59,33,26,0,6,6,3,3,14],
+CAR:["Young",9,"2001-07-25",59,57,21,36,0,1,1,0,1,14],
+NO:["Rattler",2,"2000-09-28",20,16,1,15,0,0,0,0,0,14],
+TB:["Mayfield",6,"1995-04-14",133,130,62,68,0,5,5,2,3,14],
+BAL:["Brissett",11,"1992-12-11",113,77,23,54,0,1,0,0,0,14],
+LV:["Mendoza",15,"2003-10-01",5,4,1,3,0,0,0,0,0,14],
+LAR:["Stafford",9,"1988-02-07",252,252,127,124,1,13,13,7,6,14],
+SF:["Purdy",13,"1999-12-27",61,57,41,16,0,8,8,5,3,14],
+SEA:["Darnold",14,"1997-06-05",110,100,54,46,0,4,4,3,1,14],
+GB:["Love",10,"1998-11-02",70,61,34,26,1,4,4,1,3,14],
+NYG:["McCarthy",18,"2003-01-20",19,17,10,7,0,0,0,0,0,14],
+DAL:["Prescott",4,"1993-07-29",152,152,88,63,1,7,7,2,5,14],
+ARI:["Slovis",15,"2001-04-11",4,1,1,0,0,0,0,0,0,14]};
+// QBs with more than one team: stats with current team
+// [G, GS, W, L, T, poG, poGS, poW, poL]
+const NFL_QBTM = {
+LAR:[87,87,53,34,0,10,10,7,3],
+SEA:[27,27,19,8,0,3,3,3,0],
+NYG:[9,7,4,3,0,0,0,0,0],
+MIN:[93,93,54,38,1,3,3,1,2],
+PIT:[32,16,10,5,1,2,1,0,1],
+NE:[6,3,2,1,0,0,0,0,0],
+ATL:[2,1,0,1,0,0,0,0,0],
+NYJ:[46,43,16,27,0,0,0,0,0],
+PHI:[5,5,2,3,0,0,0,0,0],
+TB:[61,61,31,30,0,3,3,1,2],
+BAL:[4,4,0,4,0,0,0,0,0]};
+// QB vs every team (starts only): v=all, h=home, p=playoffs, d=weekday
+const NFL_QBVS = {
+KC:{v:"DEN:14-3 LAC:11-4 PIT:3-0 SF:3-0 JAX:4-1 NE:3-1 CIN:3-3 CLE:3-0 ARI:3-0 LAR:2-1 LV:14-2 BAL:5-1 SEA:1-2 DET:2-1 IND:2-2 HOU:3-2 TEN:1-2 CHI:2-0 BUF:1-6 NYJ:3-0 CAR:2-0 TB:3-0 MIA:3-0 NO:2-0 ATL:3-0 PHI:1-2 WAS:2-0 NYG:2-0 GB:1-1 DAL:1-1 MIN:1-0",
+h:"SF:1-0 JAX:2-0 CIN:3-0 DEN:8-0 ARI:2-0 BAL:4-0 LAC:5-3 LV:6-2 IND:2-1 HOU:2-2 NE:1-0 NYJ:2-0 CAR:1-0 ATL:1-0 CLE:1-0 BUF:0-3 NYG:1-0 GB:1-0 DAL:1-0 PIT:1-0 TEN:1-0 LAR:1-0 SEA:1-0 DET:1-1 CHI:1-0 MIA:1-0 PHI:0-2 NO:1-0 TB:1-0 WAS:1-0",
+p:"IND:1-0 NE:0-1 HOU:2-0 TEN:1-0 SF:2-0 CLE:1-0 BUF:4-0 TB:0-1 PIT:1-0 CIN:1-1 JAX:1-0 PHI:1-1 MIA:1-0 BAL:1-0",
+d:"Mon:11-4 MonH:7-2 Thu:7-4 ThuH:4-2 Sun:80-26 SunH:40-10 SunInclPO:93-30 SunHInclPO:50-12 Sat:4-0 SatH:2-0 SatInclPO:8-0 SatHInclPO:6-0 Wed:1-0 WedH:0-0 FriInclPO:1-1 FriHInclPO:1-0 MonInclPO:11-4 MonHInclPO:7-2 ThuInclPO:7-4 ThuHInclPO:4-2"},
+BUF:{v:"BAL:3-2 LAC:3-1 MIN:2-1 GB:2-1 TEN:4-2 HOU:2-3 JAX:2-2 MIA:14-3 NYJ:12-4 DET:4-0 NE:8-9 NYG:2-0 CIN:2-1 PHI:0-3 WAS:3-0 CLE:2-1 DEN:2-1 DAL:2-0 PIT:4-1 LAR:3-1 LV:3-0 KC:6-1 SEA:2-0 ARI:1-1 SF:2-0 IND:1-1 NO:2-0 TB:2-1 CAR:2-0 ATL:1-1 CHI:1-0",
+h:"LAC:2-1 TEN:3-0 JAX:2-1 NYJ:6-2 DET:2-0 MIA:9-0 CIN:2-0 NE:4-4 PHI:0-2 WAS:2-0 DEN:1-1 BAL:2-1 LAR:1-0 KC:3-1 SEA:1-0 PIT:2-1 HOU:1-0 IND:0-1 CAR:1-0 ATL:1-0 GB:1-0 MIN:0-1 CLE:1-0 LV:1-0 NYG:1-0 TB:2-0 DAL:1-0 ARI:1-0 SF:1-0 NO:1-0",
+p:"HOU:0-1 IND:1-0 BAL:2-0 KC:0-4 NE:1-0 MIA:1-0 CIN:0-1 PIT:1-0 DEN:1-1 JAX:1-0",
+d:"Sun:78-33 SunInclPO:82-38 SunH:48-13 SunHInclPO:51-15 Mon:7-6 MonH:2-3 MonInclPO:8-6 MonHInclPO:3-3 Thu:10-1 ThuH:4-0 ThuInclPO:10-1 ThuHInclPO:4-0 Sat:4-1 SatH:1-0 SatInclPO:7-3 SatHInclPO:4-0"},
+LAC:{v:"KC:4-8 CAR:1-1 TB:0-3 NO:1-1 JAX:1-2 DEN:6-5 LV:9-4 MIA:2-2 NYJ:2-1 BUF:0-2 NE:2-2 ATL:3-0 WAS:1-1 DAL:1-2 CLE:3-0 BAL:1-3 PHI:2-0 MIN:2-1 PIT:2-1 CIN:2-0 NYG:1-1 HOU:1-3 SEA:0-2 SF:0-1 ARI:1-2 TEN:3-1 IND:1-1 LAR:1-1 CHI:1-0 DET:0-1 GB:0-1",
+h:"KC:1-4 CAR:0-1 JAX:1-1 LV:5-2 NYJ:1-1 NE:0-2 ATL:1-0 DEN:5-2 DAL:0-2 CLE:1-0 MIN:1-1 PIT:2-0 NYG:1-0 SEA:0-1 MIA:1-1 TEN:2-0 LAR:1-0 CHI:1-0 DET:0-1 BAL:0-2 NO:1-0 CIN:1-0 TB:0-1 WAS:0-1 IND:0-1 PHI:1-0 HOU:0-2 ARI:0-1",
+p:"JAX:0-1 HOU:0-1 NE:0-1",
+d:"Sun:42-46 SunInclPO:42-47 SunHInclPO:21-23 Mon:7-4 MonH:3-2 Thu:3-2 ThuH:2-1 Fri:1-0 FriH:1-0 Sat:1-1 SatH:0-1"},
+SF:{v:"CAR:1-0 KC:0-1 ARI:5-1 MIA:1-1 TB:3-0 SEA:6-2 WAS:3-0 LV:2-0 PIT:1-0 LAR:3-2 NYG:2-0 DAL:3-0 CLE:1-1 MIN:1-2 CIN:0-1 JAX:1-1 PHI:1-0 BAL:0-1 NYJ:1-0 NE:1-0 BUF:0-1 CHI:2-0 DET:0-1 TEN:1-0 IND:1-0 DEN:1-0 ATL:0-1",
+h:"KC:0-1 MIA:1-0 TB:2-0 WAS:2-0 ARI:3-1 NYG:1-0 DAL:2-0 CIN:0-1 SEA:1-2 BAL:0-1 NYJ:1-0 NE:1-0 CHI:2-0 LAR:1-1 DET:0-1 JAX:0-1 CAR:1-0 TEN:1-0 DEN:1-0 LV:1-0 MIN:1-0",
+p:"SEA:1-1 DAL:1-0 PHI:1-1 GB:1-0 DET:1-0 KC:0-1",
+d:"Sun:31-11 SunInclPO:34-13 SunH:17-5 SunHInclPO:19-5 Mon:4-3 MonH:3-2 Thu:5-1 SatPO:2-1 ThuH:1-1 Sat:1-1 SatH:1-1 SatInclPO:3-2"},
+SEA:{v:"DET:2-2 MIA:1-4 CLE:1-1 JAX:2-2 DEN:2-2 IND:3-1 MIN:1-2 CHI:2-2 BUF:2-3 HOU:3-1 GB:2-1 NE:1-4 DAL:2-1 NYG:3-1 WAS:2-1 LV:1-1 CIN:0-1 BAL:0-1 PIT:2-1 SF:2-4 KC:1-1 SEA:2-1 LAR:2-3 NYJ:2-0 NO:3-1 PHI:0-1 ATL:3-0 TB:0-3 TEN:2-0 ARI:3-0 CAR:1-0 LAC:1-0",
+h:"MIA:1-2 DEN:2-1 IND:3-0 MIN:1-2 HOU:2-1 GB:1-1 BUF:0-2 DAL:2-0 NE:1-2 NYG:2-0 LV:1-1 PIT:1-1 SF:1-3 CLE:1-0 NYJ:2-0 NO:2-0 PHI:0-1 DET:1-1 LAR:1-1 ARI:2-0 ATL:1-0 CHI:1-1 TB:0-1 LAC:1-0 KC:1-0",
+p:"LAR:1-1 SF:1-0 NE:1-0",
+d:"Sun:44-38 SunH:25-17 SunInclPO:46-38 Mon:4-2 MonH:3-2 MonInclPO:4-3 Wed:1-0 WedH:1-0 Thu:3-5 ThuH:1-1 Sat:2-1 SatH:1-1 SatInclPO:3-1 SatHInclPO:2-1"},
+LAR:{v:"NO:6-5 MIN:10-13 WAS:7-0 CHI:12-10 LAR:2-3 SEA:7-4 CLE:4-0 GB:8-15 CIN:0-4 NYJ:2-2 TB:5-3 KC:1-3 DAL:2-4 SF:4-11 ATL:3-4 DEN:1-2 CAR:3-4 LV:4-1 LAC:3-1 TEN:1-4 PHI:5-4 JAX:5-0 HOU:2-3 IND:4-2 ARI:11-7-1 PIT:0-3 BAL:2-3 NYG:6-2 BUF:1-4 MIA:2-1 NE:2-1 DET:2-1",
+h:"MIN:5-7 WAS:5-0 LAR:2-2 CLE:3-0 GB:5-7 NYJ:0-2 KC:1-2 CHI:7-3 SF:2-6 ATL:1-3 CAR:3-1 LAC:3-0 SEA:4-1 HOU:1-2 IND:1-2 CIN:0-1 DAL:1-1 TB:3-2 BAL:0-1 NYG:3-1 BUF:1-3 NO:3-1 MIA:1-1 DEN:0-1 ARI:4-3 LV:2-0 PHI:2-2 TEN:0-2 JAX:2-0 PIT:0-2 NE:1-0 DET:2-0",
+p:"NO:0-1 DAL:0-1 SEA:0-2 ARI:1-0 TB:1-0 SF:1-0 CIN:1-0 DET:0-1 MIN:1-0 PHI:0-1 CAR:1-0 CHI:1-0",
+d:"Sun:107-98-1 SunH:54-42 Mon:7-12 MonH:3-4 Thu:8-12 ThuH:6-11 Sat:3-2 SatH:3-2 Wed:1-0 WedH:1-0 Tue:1-0 TueH:1-0 SunInclPO:111-102-1 SunHInclPO:55-42 MonInclPO:9-12 MonHInclPO:5-4 SatInclPO:4-4 SatHInclPO:3-2"},
+PHI:{v:"NYG:0-1 PIT:1-0 DAL:1-0 ARI:0-1 IND:0-1",
+h:"NYG:0-1 PIT:1-0 IND:0-1",
+p:"",
+d:"Sun:1-3 SunH:1-2 Thu:1-0 ThuH:0-0"},
+CHI:{v:"TEN:1-0 HOU:0-1 IND:0-1 LAR:1-0 CAR:2-0 JAX:2-0 WAS:1-1 ARI:0-1 NE:1-1 GB:2-2 MIN:1-4 DET:1-4 SF:0-2 SEA:1-1 DAL:1-0 LV:1-0 NO:2-0 BAL:0-1 CIN:1-0 NYG:1-0 PIT:1-0 PHI:1-0 CLE:1-0 ATL:1-0 TB:1-0 MIA:1-0",
+h:"TEN:1-0 LAR:1-0 CAR:1-0 JAX:2-0 NE:1-1 GB:1-1 MIN:0-3 DET:0-2 SEA:0-1 DAL:1-0 NO:2-0 NYG:1-0 PIT:1-0 CLE:1-0 TB:1-0",
+p:"GB:1-0 LAR:0-1",
+d:"Sun:19-15 SunH:12-6 SunInclPO:19-16 SunHInclPO:12-7 Mon:2-2 MonH:0-1 Fri:1-0 FriH:0-0 Thu:2-2 ThuH:1-1 Sat:1-0 SatH:1-0 SatInclPO:2-0 SatHInclPO:2-0"},
+GB:{v:"KC:1-1 CHI:5-2 ATL:0-2 NO:3-0 DET:3-4 LV:0-1 DEN:0-2 MIN:2-5 LAR:2-1 PIT:1-1 LAC:1-0 NYG:1-1 TB:1-1 CAR:2-1 PHI:0-2 ARI:2-0 HOU:1-0 JAX:1-0 SF:1-0 MIA:1-0 SEA:1-0 WAS:1-0 CLE:0-1 DAL:1-0-1 CIN:1-0 NYJ:1-0 NE:1-0 BUF:0-1",
+h:"NO:2-0 DET:1-2 MIN:1-3 LAR:1-0 LAC:1-0 KC:1-0 TB:0-1 CHI:3-1 ARI:1-0 HOU:1-0 SF:1-0 MIA:1-0 WAS:1-0 CIN:1-0 CAR:1-1 PHI:0-1 ATL:0-1 DAL:1-0 BUF:0-1",
+p:"DAL:1-0 SF:0-1 PHI:0-1 CHI:0-1",
+d:"Sun:28-17-1 SunH:14-8 SunInclPO:29-18-1 SunHInclPO:14-8 Mon:1-3 MonH:1-1 Wed:0-1 Thu:5-3 ThuH:3-2 Fri:0-1 Sat:0-1 SatH:0-0 SatInclPO:0-3"},
+DET:{v:"MIA:1-3 NO:4-2 NE:2-2 ATL:3-1 SEA:6-6 SF:4-6 ARI:10-1 IND:2-0 WAS:3-1 DAL:4-3 JAX:3-0 NYG:4-0 HOU:2-0 MIN:8-5 PHI:1-5 TEN:3-0 LV:2-0 LAC:2-0 DEN:2-1 GB:8-4 KC:2-1 DET:1-0 CHI:9-5 CAR:2-2 CLE:2-0 TB:4-2 CIN:2-1 PIT:0-2-1 BAL:1-3 BUF:0-4 NYJ:2-1 LAR:1-2",
+h:"MIA:0-2 ATL:1-1 SF:1-4 ARI:4-1 IND:1-0 WAS:1-1 SEA:4-3 HOU:1-0 NO:3-0 PHI:0-4 LAC:1-0 MIN:6-1 GB:5-2 KC:1-0 TB:2-2 CIN:1-1 CHI:6-2 BAL:0-2 DAL:2-0 NYG:2-0 NE:2-0 NYJ:1-1 BUF:0-2 JAX:2-0 CAR:1-0 LV:1-0 DEN:1-0 LAR:1-0 TEN:2-0 CLE:1-0 PIT:0-1",
+p:"ATL:0-1 DAL:1-0 NO:1-0 NE:0-1 GB:0-1 LAR:1-0 TB:1-0 SF:0-1 WAS:0-1",
+d:"Sun:82-48-1 SunH:43-23 SunInclPO:85-50-1 SunHInclPO:45-24 Mon:9-2 MonH:5-1 MonInclPO:9-2 Thu:8-9 ThuH:5-5 Sat:1-4 SatH:1-1 SatInclPO:2-7 SatHInclPO:2-3"},
+CIN:{v:"LAC:0-3 CLE:4-7 PHI:0-1-1 JAX:3-1 BAL:5-7 IND:0-1 TEN:4-1 PIT:5-4 WAS:0-3 MIN:1-0 CHI:0-1 GB:0-1 DET:1-0 NYJ:1-1 LV:2-0 SF:1-1 DEN:2-0 KC:3-1 DAL:1-1 MIA:3-0 NO:2-0 ATL:2-0 CAR:2-0 TB:2-0 NE:1-1 LAR:1-0 ARI:2-0 SEA:1-0 BUF:1-1 HOU:1-1 NYG:1-0",
+h:"LAC:0-2 JAX:3-1 CLE:2-3 TEN:2-0 MIN:1-0 GB:0-1 PIT:2-2 SF:0-1 BAL:2-3 KC:3-0 MIA:1-0 ATL:1-0 CAR:1-0 LAR:1-0 SEA:1-0 BUF:1-0 HOU:0-1 NE:0-1 WAS:0-1 PHI:0-1 LV:1-0 DEN:1-0 ARI:1-0 TB:1-0 NO:1-0",
+p:"LV:1-0 TEN:1-0 KC:1-1 LAR:0-1 BAL:1-0 BUF:1-0",
+d:"Sun:44-31-1 SunH:22-16 SunInclPO:47-33-1 SunHInclPO:23-17 Mon:2-3 MonH:1-1 Thu:3-3 ThuH:2-0 Sat:3-0 SatH:1-0 SatInclPO:5-0 SatHInclPO:2-0"},
+MIN:{v:"CLE:2-1 ATL:2-3 DAL:3-9 NYG:5-5 PHI:7-5 SEA:2-6 ARI:4-3 TEN:1-1 MIA:3-2 LAR:3-3 NYJ:3-2 TB:4-2 NE:2-3 NO:6-4 CAR:5-2 CHI:8-4 BUF:2-2 PIT:1-2 BAL:1-1 DET:8-3 CIN:0-1-1 MIN:1-2 GB:7-4-1 LV:3-0 KC:0-5 SF:3-3 LAC:3-3 DEN:2-1 WAS:2-0 IND:1-1 HOU:1-0 JAX:1-0",
+h:"DAL:1-7 NYG:3-2 SEA:1-3 TEN:1-1 MIA:2-2 LAR:2-2 PHI:3-1 TB:2-1 NO:3-1 BUF:1-2 PIT:1-2 CLE:1-1 MIN:1-1 GB:4-2 CAR:2-1 LV:2-0 SF:3-0 ARI:3-0 DEN:2-0 DET:5-0 CHI:2-2 ATL:2-1 WAS:1-0 JAX:1-0 NE:1-0 NYJ:1-0 IND:1-0 LAC:0-2 KC:0-3",
+p:"NYG:0-1 NO:1-0 GB:0-1 SF:0-1",
+d:"Sun:79-66-2 SunH:43-31 SunInclPO:80-68-2 SunHInclPO:43-33 Mon:6-10 MonH:2-5 MonInclPO:6-10 Thu:7-6 ThuH:5-1 Sat:4-0 SatH:2-0 Fri:0-1 FriH:0-0"},
+DAL:{v:"NYG:14-4 WAS:14-2 CHI:2-2 SF:2-3 CIN:1-0 GB:1-4-1 PHI:11-6 CLE:2-1 PIT:2-0 BAL:1-2 MIN:2-2 TB:2-3 DET:5-2 DEN:0-3 ARI:1-4 LAR:2-2 KC:2-1 ATL:3-2 LAC:2-2 LV:2-1 SEA:1-4 CAR:2-2 HOU:2-1 JAX:1-1 TEN:2-1 NO:2-2 IND:2-1 MIA:1-1 NYJ:2-1 NE:2-1 BUF:0-2",
+h:"NYG:8-1 CHI:2-0 CIN:1-0 PHI:7-2 BAL:1-2 WAS:8-0 TB:2-2 DET:4-1 LAR:2-1 GB:0-2-1 KC:2-0 LAC:0-2 SEA:1-1 JAX:1-0 TEN:1-1 NO:1-1 MIA:1-0 MIN:0-2 BUF:0-1 ATL:2-0 CLE:0-1 CAR:1-0 DEN:0-1 LV:0-1 ARI:0-3 IND:1-0 HOU:1-0 NYJ:1-0 NE:1-0 SF:0-1",
+p:"GB:0-2 SEA:1-0 LAR:0-1 SF:0-2 TB:1-0",
+d:"Sun:65-51-1 SunH:37-19-1 SunInclPO:65-55-1 SunHInclPO:37-22-1 Mon:7-3 MonH:2-2 MonInclPO:8-3 MonHInclPO:2-2 Thu:13-9 ThuH:8-5 Sat:3-0 SatH:2-0 SatInclPO:4-1 SatHInclPO:3-0"},
+ATL:{v:"CLE:13-6 DEN:2-3 SF:1-3 BUF:4-3 JAX:3-2 IND:4-1 SEA:3-2 TEN:2-1 PIT:3-14 BAL:8-10 HOU:1-4 LAR:3-2 ARI:1-5 WAS:1-3-1 MIA:2-3 NYG:2-2 KC:2-1 LV:4-0 LAC:3-0 DAL:0-2 PHI:4-0 CHI:0-3 GB:1-1 NE:1-3 DET:3-0 NYJ:3-0 MIN:2-3 ATL:3-1 CAR:0-2-1 NO:1-1 TB:2-1 CIN:2-2",
+h:"SF:1-2 BUF:2-2 IND:3-0 PIT:1-7 CLE:7-2 HOU:0-3 ARI:1-3 BAL:5-3 MIA:2-1 DEN:1-2 NYG:2-0 LV:2-0 DAL:0-1 GB:1-0 NE:1-1 NYJ:2-0 MIN:1-1 ATL:2-1 TEN:1-0 CAR:0-1-1 JAX:1-1 LAC:1-0 KC:1-0 SEA:2-0 LAR:2-0 WAS:0-1-1 PHI:2-0 CHI:0-1 DET:1-0 TB:1-0 NO:0-1 CIN:1-2",
+p:"HOU:0-2 LAC:0-1 IND:0-1",
+d:"Sun:75-69-2 SunH:41-29-2 SunInclPO:75-71-2 SunHInclPO:41-30-2 Mon:2-8 MonH:2-4 Thu:5-5 ThuH:3-3 Sat:2-1 SatH:1-0 SatInclPO:2-3 SatHInclPO:1-0 Tue:0-1"},
+TB:{v:"LV:1-2 BAL:4-7 LAC:2-3 TB:0-1 PIT:2-5 KC:0-3 ATL:4-4 CIN:6-2 HOU:3-2 CAR:7-2 DEN:2-2 TEN:2-1 NYJ:2-1 LAR:0-2 SF:1-4 SEA:1-2 NE:0-3 BUF:1-2 MIA:1-1 ARI:1-3 WAS:2-0 DAL:1-1 IND:1-1 PHI:2-2 JAX:2-0 NYG:2-1 CHI:2-1 MIN:2-1 DET:2-3 GB:1-2 CLE:0-2 NO:5-2",
+h:"BAL:2-3 LAC:1-1 KC:0-1 ATL:2-3 CAR:4-1 CIN:3-0 TEN:1-1 LAR:0-1 SEA:0-1 BUF:1-0 PIT:2-1 MIA:1-0 WAS:2-0 IND:1-0 LV:1-1 HOU:2-0 PHI:2-2 CHI:2-0 ARI:1-2 DET:1-1 CLE:0-2 NO:2-2 SF:1-2 DEN:1-1 JAX:1-0 NYJ:1-0 NE:0-1 MIN:0-1",
+p:"PIT:1-0 KC:0-1 PHI:1-0 DET:0-1 WAS:0-1",
+d:"Sun:56-55 SunH:32-23 SunInclPO:57-58 SunHInclPO:32-24 Mon:2-9 MonH:0-4 MonInclPO:3-9 MonHInclPO:1-4 Thu:2-3 ThuH:2-1 Sat:2-1 SatH:1-0"},
+WAS:{v:"TB:0-1 NYG:4-0-1 CIN:2-0 ARI:2-0 CLE:1-0 BAL:0-1 CAR:1-0 CHI:1-1 PIT:0-1 PHI:2-2 DAL:1-3 TEN:1-1 NO:1-0 ATL:1-0 GB:0-1 LAC:1-0 SEA:0-1 MIN:0-1 SF:0-1 LAR:0-1 HOU:1-0",
+h:"NYG:2-0-1 CLE:1-0 CAR:1-0 CHI:1-1 PIT:0-1 DAL:0-1 TEN:1-0 PHI:2-0 ATL:1-0 SEA:0-1 LAR:0-1 CIN:1-0 HOU:1-0",
+p:"TB:1-0 DET:1-0 PHI:0-1",
+d:"Sun:16-11-1 SunH:10-4-1 SunInclPO:17-12-1 SunHInclPO:10-4-1 Mon:2-2 MonH:1-1 Thu:1-2 ThuH:0-0 SatInclPO:1-0"},
+BAL:{v:"HOU:5-3 BUF:0-3 ARI:0-1 CLE:1-0 SEA:0-4 SF:1-3 TEN:1-3 JAX:1-4 CIN:2-2 PIT:1-2 DEN:1-2 BAL:1-2 LAC:1-3 ATL:1-2 LV:0-2 KC:1-0 TB:1-4 NO:0-1 CAR:2-1 IND:0-2 NYJ:0-2 NE:0-1 MIA:0-2 GB:0-1 DAL:2-0 LAR:1-2 NYG:0-1 DET:0-1",
+h:"HOU:4-0 BUF:0-1 ARI:0-1 CLE:1-0 SF:1-1 JAX:1-2 PIT:1-1 TEN:0-2 DEN:1-2 ATL:1-1 LV:0-1 CAR:1-0 IND:0-1 BAL:1-0 NYJ:0-1 LAC:0-2 NE:0-1 CIN:1-0 TB:1-1 SEA:0-2 MIA:0-1 GB:0-1 LAR:0-1 DET:0-1",
+p:"",
+d:"Sun:18-47 SunH:10-22 Mon:2-3 MonH:1-1 Thu:3-3 ThuH:3-1 Sat:0-1 SatH:0-0"},
+DEN:{v:"SEA:1-1 PIT:0-2 TB:1-0 NYJ:3-0 LV:5-0 LAC:2-3 NO:1-0 CAR:2-0 BAL:0-1 KC:4-2 ATL:1-0 CLE:1-0 IND:1-1 CIN:1-1 TEN:1-0 PHI:1-0 NYG:1-0 DAL:1-0 HOU:1-0 WAS:1-0 GB:1-0 JAX:1-1 LAR:1-0 SF:0-1 ARI:1-0 MIA:1-0",
+h:"PIT:0-1 LV:3-0 LAC:1-1 CAR:1-0 ATL:1-0 CLE:1-0 IND:1-0 KC:3-0 TEN:1-0 CIN:1-0 NYG:1-0 DAL:1-0 GB:1-0 JAX:1-1 LAR:1-0 SEA:1-0 MIA:1-0",
+p:"BUF:1-1",
+d:"Sun:28-9 SunH:16-3 SunInclPO:28-10 SunHInclPO:16-3 Mon:2-1 MonH:2-0 Thu:4-1 ThuH:2-0 Fri:0-1 FriH:0-0 Sat:0-1 SatH:0-0 SatInclPO:1-1 SatHInclPO:1-0"},
+HOU:{v:"BAL:2-2 IND:6-2 JAX:4-2 PIT:1-1 ATL:0-1 NO:1-0 CAR:0-1 TB:1-1 CIN:1-1 ARI:2-0 DEN:1-1 NYJ:0-2 TEN:4-1 CHI:1-0 MIN:0-1 BUF:1-1 NE:1-0 GB:0-1 DET:0-1 DAL:1-1 MIA:1-0 KC:1-1 LAR:0-1 SEA:0-1 SF:1-0 LV:1-0 LAC:2-0 NYG:0-1 CLE:0-1 WAS:0-1",
+h:"IND:3-1 PIT:1-0 NO:1-0 TB:1-1 ARI:2-0 JAX:1-1 DEN:1-1 TEN:2-1 CHI:1-0 BUF:1-1 DET:0-1 MIA:1-0 BAL:1-1 SF:1-0 LV:1-0 CIN:0-1 DAL:0-1 NYG:0-1",
+p:"CLE:1-0 BAL:0-1 LAC:1-0 KC:0-1 PIT:1-0 NE:0-1",
+d:"Sun:29-21 SunH:17-9 SunInclPO:29-22 SunHInclPO:17-9 Mon:1-2 MonH:0-1 MonInclPO:2-2 Wed:0-1 WedH:0-1 Thu:1-1 ThuH:1-0 Sat:2-1 SatH:0-0 SatInclPO:4-3 SatHInclPO:2-0"},
+NYJ:{v:"TB:1-1 NE:3-4 BUF:1-4 TEN:4-1 ATL:2-1 PIT:0-3 CIN:0-2 NO:1-2 BAL:1-2 MIA:4-3 LV:2-3 CAR:1-2 CLE:3-1 GB:0-3 CHI:1-3 DET:2-3 LAC:2-3 DEN:2-4 MIN:0-2 JAX:1-1 SF:1-4 ARI:6-0 NYG:2-2 LAR:3-3 KC:0-3 NYJ:2-0 WAS:1-1 DAL:0-2 IND:0-1 HOU:0-1",
+h:"TB:1-0 BUF:1-3 PIT:0-2 NE:1-1 NO:1-1 MIA:1-3 LV:2-2 CLE:3-1 CHI:0-2 DET:0-1 DEN:2-3 BAL:1-0 JAX:1-1 ATL:0-1 ARI:3-0 NYG:1-2 CAR:1-1 SF:0-3 NYJ:1-0 LAR:1-2 WAS:1-0 GB:0-2 MIN:0-1 LAC:0-1 TEN:1-0 DAL:0-1",
+p:"SF:0-1",
+d:"Sun:42-51 SunH:22-26 Mon:3-6 MonH:1-5 Thu:1-7 ThuH:0-3 Sat:0-1 SatH:0-0 SatInclPO:0-2 SatHInclPO:0-0"},
+JAX:{v:"HOU:3-8 DEN:1-3 ARI:1-1 CIN:1-3 TEN:7-3 MIA:1-1 SEA:0-2 BUF:2-1 IND:8-2 SF:1-2 ATL:1-1 LAR:0-2 NYJ:2-1 NE:2-1 WAS:0-1 LAC:2-0 PHI:1-2 NYG:0-2 LV:2-0 KC:1-2 BAL:2-1 DET:0-1 DAL:1-0 NO:1-0 PIT:2-0 CLE:1-2 TB:0-1 CHI:0-2 GB:0-1 CAR:1-0",
+h:"DEN:0-2 ARI:0-1 TEN:4-1 MIA:1-0 BUF:1-0 SF:0-2 ATL:1-1 HOU:1-5 IND:6-0 NYG:0-1 LV:1-0 BAL:1-1 DAL:1-0 KC:1-1 CIN:0-1 CLE:1-1 NE:2-0 GB:0-1 CAR:1-0 SEA:0-1 LAR:0-1 LAC:1-0 NYJ:1-0 PHI:1-0 PIT:1-0",
+p:"LAC:1-0 KC:0-1 BUF:0-1",
+d:"Sun:38-43 SunH:23-19 SunInclPO:38-44 SunHInclPO:23-20 Mon:2-2 MonH:2-1 Thu:3-1 ThuH:0-0 Sat:1-0 SatH:1-0 SatInclPO:2-1 SatHInclPO:2-0"},
+CAR:{v:"ATL:5-1 NO:3-5 MIN:0-2 DET:1-1 MIA:1-1 HOU:1-0 IND:0-1 CHI:0-2 DAL:1-2 TEN:0-1 TB:2-6 GB:1-2 JAX:0-2 LAC:0-1 DEN:0-2 NYG:1-0 KC:0-1 PHI:1-1 ARI:1-1 NE:0-1 NYJ:1-0 SF:0-1 LAR:1-0 SEA:0-1 CLE:0-1 BAL:1-0",
+h:"NO:2-2 MIN:0-1 HOU:1-0 IND:0-1 DAL:1-2 ATL:2-0 GB:0-1 TB:1-3 LAC:0-1 NYG:1-0 KC:0-1 ARI:1-0 MIA:1-0 LAR:1-0 SEA:0-1 CHI:0-1 DET:1-0 DEN:0-1 BAL:1-0",
+p:"LAR:0-1",
+d:"Sun:20-31 SunH:13-14 SunInclPO:20-31 Mon:1-2 MonH:0-1 Thu:0-2 ThuH:0-0 Sat:0-1 SatH:0-0 SatInclPO:0-2 SatHInclPO:0-1"},
+TEN:{v:"DEN:0-1 LAR:0-1 IND:1-2 HOU:0-3 ARI:1-0 LV:0-1 NE:0-1 LAC:0-1 SEA:0-1 JAX:0-4 CLE:1-1 SF:0-1 KC:1-0 NO:0-1 NYJ:0-1 PHI:0-1 NYG:0-1 BAL:0-1 CIN:0-1 DAL:0-1 WAS:1-0 DET:0-1",
+h:"LAR:0-1 IND:0-1 NE:0-1 LAC:0-1 HOU:0-2 SEA:0-1 JAX:0-2 KC:1-0 NO:0-1 NYJ:0-1 PHI:0-1 CLE:0-1 WAS:1-0",
+p:"",
+d:"Sun:5-25 SunH:2-13"},
+PIT:{v:"SF:0-1 CIN:3-0 BAL:1-1 MIA:1-0 IND:1-1 LAR:1-0 CLE:0-2 DET:0-1-1 SEA:1-0 BUF:0-1 NE:1-0 JAX:0-2 CHI:0-1 DEN:1-0 HOU:1-0",
+h:"CIN:2-0 BAL:0-1 MIA:1-0 IND:1-0 LAR:1-0 DET:0-0-1 NE:1-0 DEN:1-0 HOU:1-0",
+p:"BUF:0-1",
+d:"Sun:6-8-1 SunH:4-1-1 Mon:2-1 MonH:2-0 MonInclPO:2-2 Thu:0-1 ThuH:0-0 Sat:2-0 SatH:1-0"},
+IND:{v:"JAX:0-1 HOU:1-2 LAR:0-1 TEN:2-0 GB:0-1 CHI:1-0 PIT:1-0 MIA:1-0 NYJ:1-0 DET:0-1 NE:1-0 DEN:0-1 NYG:0-1 PHI:1-0",
+h:"JAX:0-1 LAR:0-1 TEN:2-0 HOU:0-1 CHI:1-0 PIT:1-0 MIA:1-0 DET:0-1 NYG:0-1",
+p:"",
+d:"Sun:9-8 SunH:5-5"},
+NYG:{v:"CHI:1-1 ATL:0-1 DET:1-0 BAL:0-1 GB:1-1 WAS:1-1 DAL:1-0 NYG:1-0 HOU:1-0 PHI:1-0 JAX:1-0 IND:1-0 SF:0-1 SEA:0-1",
+h:"ATL:0-1 BAL:0-1 CHI:0-1 WAS:1-1 GB:1-0 JAX:1-0 SF:0-1",
+p:"",
+d:"Sun:9-6 SunH:3-4 Mon:1-0 MonH:0-0 Thu:0-1 ThuH:0-1"},
+NO:{v:"TB:0-3 DEN:0-1 LAC:0-1 GB:0-2 LV:0-1 ARI:0-1 SF:0-1 SEA:0-1 BUF:0-1 NYG:1-0 NE:0-1 CHI:0-1 CAR:0-1",
+h:"TB:0-2 DEN:0-1 LV:0-1 ARI:0-1 SF:0-1 NYG:1-0 NE:0-1 GB:0-1",
+p:"",
+d:"Sun:1-13 SunH:1-7 Mon:0-1 MonH:0-0 Thu:0-1 ThuH:0-1"},
+NE:{v:"DAL:0-1 WAS:1-0 NE:1-0 GB:1-0 NO:0-1 PHI:0-1 TB:0-1 BAL:0-1 LAC:1-0 BUF:1-0 MIN:0-1",
+h:"NE:1-0 GB:1-0 TB:0-1 BAL:0-1 BUF:1-0 MIN:0-1",
+p:"",
+d:"Sun:4-4 SunH:2-2 Mon:1-1 MonH:1-0 Thu:0-1 ThuH:0-1"},
+CLE:{v:"LV:1-0 SF:0-1 TEN:0-1 CHI:0-1 BUF:0-1 PIT:1-0 CIN:2-0 NO:0-1 ATL:1-0",
+h:"SF:0-1 TEN:0-1 BUF:0-1 PIT:1-0 CIN:1-0 ATL:1-0",
+p:"",
+d:"Sun:5-5 SunH:3-3"},
+MIA:{v:"IND:0-1 BUF:0-1 NYJ:0-1 DEN:0-1 CHI:0-1",
+h:"NYJ:0-1 CHI:0-1",
+p:"",
+d:"Sun:0-5 SunH:0-2"}};
+const qbTok = (s, k) => { const m = (" " + (s || "") + " ").match(new RegExp(" " + k + ":([0-9-]+) ")); return m ? m[1] : null; };
+// extra birthdays (injured / returning starters), user-stated
+const NFL_BDX = {ATL:[["Penix","2000-05-08"]]};
+function coRec(t){ const c = NFL_CO[t]; if (!c) return null; let w = 0, l = 0;
+  for (const v of Object.values(c.blocks[0][2])){ w += v[0]; l += v[1]; } return [c.name.split(" ").pop(), w, l]; }
+function qbRec(t){ const q = NFL_QB[t]; if (!q) return null; const x = qbExtra(t, q); return [q[0], q[5] + x.w, q[6] + x.l]; }
+function cxList(opp){                              // opposing coach + QB records as number targets: 17-5 -> 175
+  const L = []; for (const r of [coRec(opp), qbRec(opp)]) if (r){ const [n, w, l] = r;
+    for (const [a, b] of [[w, l], [w + 1, l], [w, l + 1]]){ const v = +("" + a + b); if (v >= 100) L.push([v, `${n} ${a}-${b}`]); } }
+  return L;
+}
+function bdList(team, opp){                       // [[name, month, day]] for both teams' QBs + coaches
+  const L = [], add = (n, b) => { if (!b) return; const [, m, d] = b.split("-").map(Number); L.push([n, m, d]); };
+  for (const t of [team, opp]){
+    const q = NFL_QB[t]; if (q) add(q[0], q[2]);
+    const c = NFL_CO[t]; if (c && COACH_BDAY[t]) add(c.name.split(" ").pop(), COACH_BDAY[t]);
+    for (const [n, b] of (NFL_BDX[t] || [])) add(n, b);
+  }
+  return L;
+}
+function qbVsLine(team, opp, role, dt){
+  const q = NFL_QBVS[team], n = (NFL_QB[team] || [""])[0];
+  if (!q) return "🏈 " + n + " vs " + opp + ": not added yet";
+  const ic = role === "home" ? "🏠" : role === "away" ? "✈️" : "";
+  const sp = r => r ? r.split("-").map(Number) : [0, 0, 0];
+  const a = sp(qbTok(q.v, opp)), h = sp(qbTok(q.h, opp)), p = qbTok(q.p, opp);
+  const r3 = x => x[0] + "-" + x[1] + (x[2] ? "-" + x[2] : "");
+  const vn = role === "home" ? h : [a[0] - h[0], a[1] - h[1], 0];
+  let s = "🏈 " + n + " vs " + opp + " " + (a[0] + a[1] + (a[2] || 0) ? r3(a) + (ic ? " (" + ic + " " + r3(vn) + ")" : "") : "1st start vs " + opp);
+  if (p) s += " · playoffs " + p;
+  if (dt){ const W = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"][new Date(dt.y, dt.m - 1, dt.d).getDay()];
+    const all = qbTok(q.d, W), hm = qbTok(q.d, W + "H");
+    if (all){ const x = sp(all), y = sp(hm); const v2 = role === "home" ? y : [x[0] - y[0], x[1] - y[1], 0];
+      s += "<br>📅 On " + W + " " + all + (ic && hm ? " (" + ic + " " + r3(v2) + ")" : "") +
+        (W === "Thu" ? " · 🟣 35 Thur watch" : "");
+      const ctx = {doy: dayOfYear(dt.y, dt.m, dt.d), dos: 0, team, opp, lg: "nfl", thu: W === "Thu", bd: bdList(team, opp), sb: sbRematch(team, opp), cx: cxList(opp)};
+      const hv = role === "home" ? "🏠" : "✈️";
+      const xp = qbTok(q.d, W + "InclPO"), xq = xp ? sp(xp) : null;
+      const H = [...tgtHits(n + " on " + W, x[0], x[1], ctx), ...(xq ? tgtHits(n + " on " + W + " w/ playoffs", xq[0], xq[1], ctx) : []), ...tgtHits(n + " vs " + opp, a[0], a[1], ctx),
+        ...(ic && hm ? tgtHits(n + " " + W + " " + hv, v2[0], v2[1], ctx) : [])].filter(h => /Bday|35 Thur|State/.test(h));
+      if (H.length) s += "<br>" + H.join("<br>"); }
+    else s += "<br>📅 1st " + W + " start"; }
+  return s;
+}
 const NFLBK = (() => { try { return JSON.parse(localStorage.getItem("nflBackupV1")) || {}; } catch(e){ return {}; } })();
 const bkKey = (team, wk) => team + "|" + wk;
 function nflBk(team, wk){
@@ -2407,7 +2606,27 @@ function qbLine(team, dt){
   const rec = `${w}-${l}${T}${pg ? ` (${w + pw}-${l + pl}${T})` : ""}`;
   COACH_BDAY._q = b;
   const bd = bdayLine("_q", dt).replace("🎂", "🎂 QB");
-  return `🏈 ${n} #${no} ${gl}${pl2} · ${rec}<br>${bd}`;
+  return `🏈 ${n} #${no} ${gl}${pl2} · ${rec}` + qbTm(team, x) + qbStartClue(team, q, gs + 1, w, l, b) + `<br>${bd}`;
+}
+function qbStartClue(team, q, n, w, l, b){        // next regular-season start number lining up
+  const no = q[1], L = [], [, bm, bd] = b.split("-").map(Number), tw = seasonRec(team).all[0] + 1;
+  if (n % 10 === 0 || n === 49) L.push(`${n}th start`);
+  if (n === no * 10 || n === no * 11 || n % 100 === no) L.push(`${n}th start · #${no}`);
+  if (n === +("" + bm + bd)) L.push(`${n}th start = bday ${bm}/${bd}`);
+  if (tw === no) L.push(`a win = team W${tw} for #${no}`);
+  if (w + 1 === no * 10 || w + 1 === n) L.push(`next W = ${w + 1}`);
+  return L.length ? `<br>⭐ ${[...new Set(L)].join(" · ")}` : "";
+}
+function qbTm(team, x){                           // current-team line
+  const c = NFL_QBTM[team]; if (!c) return "";
+  const [g0, gs0, w0, l0, t, pg, pgs, pw, pl] = c;
+  const g = g0 + x.g, gs = gs0 + x.g, w = w0 + x.w, l = l0 + x.l + 0;
+  const tt = t + x.t, T = tt ? "-" + tt : "";
+  const gl = g === gs ? `G${g + 1}` : `G${g + 1}/GS${gs + 1}`;
+  const tg = g + pg + 1, tgs = gs + pgs + 1;
+  const p2 = pg ? ` (${tg === tgs ? tg : tg + "/" + tgs})` : "";
+  const rec = `${w}-${l}${T}${pg ? ` (${w + pw}-${l + pl}${T})` : ""}`;
+  return `<br>↳ w/ ${team} ${gl}${p2} · ${rec}`;
 }
 function bdayLine(team, dt){
   const b = COACH_BDAY[team]; if (!b || !dt) return "🎂 Coach birthday: not added yet";
@@ -2422,7 +2641,7 @@ function bdayLine(team, dt){
 function nflCoDetail(team, opp, role, dt){
   const k = team + "|" + opp; if (!nflOpen[k]) return "";
   const c = NFL_CO[team], venue = role || null, last = c.name.split(" ").pop();
-  const ctx = dt ? {doy: dayOfYear(dt.y, dt.m, dt.d), dos: Math.round((Date.UTC(dt.y, dt.m-1, dt.d) - Date.UTC(2026, 8, 9)) / 864e5), state: TEAM_ST_NFL[role === "home" ? team : opp], team, opp} : null;
+  const ctx = dt ? {doy: dayOfYear(dt.y, dt.m, dt.d), dos: Math.round((Date.UTC(dt.y, dt.m-1, dt.d) - Date.UTC(2026, 8, 9)) / 864e5), state: TEAM_ST_NFL[role === "home" ? team : opp], team, opp, lg: "nfl", thu: new Date(dt.y, dt.m-1, dt.d).getDay() === 4, bd: bdList(team, opp), sb: sbRematch(team, opp), cx: cxList(opp)} : null;
   const V = i => { const r = nflCoV(c, i, opp); return r.v; }, L = [];
   const curI = c.cur, b = c.blocks;
   if (FILT.team || FILT.season) L.push(recLine(`${last} with ${team} vs ${opp}`, V(curI), venue, ctx));
@@ -2437,11 +2656,52 @@ function nflCoDetail(team, opp, role, dt){
     }
   }
   const tie = nflCoV(c, curI, opp).t;
-  return `<div class="nba-det"><div class="nba-who">${tBadge(team, "nfl")} ${c.name} ${venue === "home" ? "🏠" : venue === "away" ? "✈️" : ""}</div>${filtBoxes(venue)}${L.join("")}${tie ? `<div class="nba-note">Plus ${tie} tie${tie > 1 ? "s" : ""}</div>` : ""}${moreBox(k, ["🔢 " + nflGC(team), bdayLine(team, dt), qbLine(team, dt)])}</div>`;
+  return `<div class="nba-det"><div class="nba-who">${tBadge(team, "nfl")} ${c.name} ${venue === "home" ? "🏠" : venue === "away" ? "✈️" : ""}</div>${filtBoxes(venue)}${L.join("")}${tie ? `<div class="nba-note">Plus ${tie} tie${tie > 1 ? "s" : ""}</div>` : ""}${moreBox(k, ["🔢 " + nflGC(team), bdayLine(team, dt), qbLine(team, dt), qbVsLine(team, opp, venue, dt)])}</div>`;
+}
+// ===== NFL notes (team + weeks) and missed-log check =====
+const NFL_NOTE0 = [
+["PIT",15,15,"vs BAL (61st meeting, BAL = 7th state): L -> 6-1 home; Rudolph 11-11 vs #11 Brissett, 10-7-1 w/ PIT (107th season). W -> 7-0 home"],
+["PIT",16,16,"vs CAR (9th meeting, #9 Young): L -> Rudolph 11-12 (NC 12th state), then L @TEN 1/3 -> 11-13, BAL again wk 18. W -> win @TEN 1/3 -> 13-11 / 12-7-1 w/ PIT"],
+["CAR",16,16,"@PIT: if CAR wins next 2 -> 9-6 in the 9th meeting vs #9"],
+["CIN",15,15,"@CAR (9th meeting, #9 Young): L -> 4-4 away, 4-4 all-time vs CAR"],
+["BAL",15,16,"Brissett bday 12/11. CLE wins next 2 -> Brissett 55th loss (10th triangular), CLE 10-5, BAL 5-10"],
+["CLE",15,16,"CLE wins next 2 -> 10-5, Brissett 55th loss (10th triangular), BAL 5-10"],
+["CIN",16,18,"Burrow 100th start incl. playoffs: BAL 10th L -> CIN 10th W (check it lands on BAL game)"],
+["CIN",18,18,"vs CLE: 107th game, Battle of Ohio (17th state), 107th season: both can reach 10-7"],
+["CLE",18,18,"@CIN: 107th game, Battle of Ohio (17th state), 107th season: both can reach 10-7"]];
+const NFLN = (() => { try { const x = JSON.parse(localStorage.getItem("nflNotesV1")); if (x) return x; } catch(e){}
+  return NFL_NOTE0.map(([t, a, b, x]) => ({t, a, b, x})); })();
+const nflNSave = () => { try { localStorage.setItem("nflNotesV1", JSON.stringify(NFLN)); } catch(e){} };
+function nflNotesHTML(teams, wk){
+  const L = NFLN.map((n, i) => [n, i]).filter(([n]) => teams.includes(n.t) && wk >= n.a && wk <= n.b);
+  return `<div class="nfl-notes">` + L.map(([n, i]) => `<div class="nba-nl"><span class="nba-flag">⚑</span><div>${tBadge(n.t, "nfl")} ${n.x.replace(/</g,"&lt;")}` +
+    `<div class="nba-note">wk ${n.a}${n.b > n.a ? "–" + n.b : ""}${wk === n.b ? " · ⏳ last game for this note" : ""} <button type="button" class="nfl-ndel" data-i="${i}">✕</button></div></div></div>`).join("") +
+    `<button type="button" class="nfl-nadd">📝 Add note</button></div>`;
+}
+// Super Bowls 1-60 in order: "winner loser" (current franchise codes)
+const NFL_SB = "GB KC,GB LV,NYJ IND,KC MIN,IND DAL,DAL MIA,MIA WAS,MIA MIN,PIT MIN,PIT DAL,LV MIN,DAL DEN,PIT DAL,PIT LAR,LV PHI,SF CIN,WAS MIA,LV WAS,SF MIA,CHI NE,NYG DEN,WAS DEN,SF CIN,SF DEN,NYG BUF,WAS BUF,DAL BUF,DAL BUF,SF LAC,DAL PIT,GB NE,DEN GB,DEN ATL,LAR TEN,BAL NYG,NE LAR,TB LV,NE CAR,NE PHI,PIT SEA,IND CHI,NYG NE,PIT ARI,NO IND,GB PIT,NYG NE,BAL SF,SEA DEN,NE SEA,DEN CAR,NE ATL,PHI NE,NE LAR,KC SF,TB KC,LAR CIN,KC PHI,KC SF,PHI KC,SEA NE".split(",");
+const sbRematch = (a, b) => NFL_SB.map((x, i) => [x.split(" "), i + 1]).filter(([p]) => p.includes(a) && p.includes(b)).map(([, n]) => n);
+const NFL_SEASON = "107th season · Super Bowl 61";
+let nflLater = 0;
+function nflMissed(){                              // past games (before today) with no result saved
+  const t = new Date(), today = Date.UTC(t.getFullYear(), t.getMonth(), t.getDate()), out = [], seen = {};
+  for (const [a] of NFL_TEAMS) for (const g of (NFL_SCHEDULES[a] || [])){
+    if (g.bye) continue; const k = [g.week, ...[a, g.opp].sort()].join("|"); if (seen[k]) continue; seen[k] = 1;
+    const d = gameDate(g.week, a, g.opp); if (!d || d.tbd) continue;
+    if (Date.UTC(d.y, d.m - 1, d.d) < today && !resultFor(a, g)) out.push({w: g.week, a, b: g.opp, d});
+  }
+  return out.sort((x, y) => x.w - y.w);
+}
+function nflWarnHTML(){
+  if (nflLater > 0) return ""; const m = nflMissed(); if (!m.length) return "";
+  return `<div class="nfl-warn">⚠️ <b>${m.length} game${m.length > 1 ? "s" : ""} not logged</b><div>` +
+    m.slice(0, 8).map(x => `<button type="button" class="nfl-jump" data-t="${x.a}" data-w="${x.w}">wk ${x.w} ${x.a}-${x.b} ${x.d.m}/${x.d.d}</button>`).join(" ") +
+    `</div><button type="button" class="nfl-wok">OK</button> <button type="button" class="nfl-wlater">Remind me later</button></div>`;
 }
 function wireNFL(){
   const q = $("#nflq"), sug = $("#nflsug"), out = $("#nflout");
   let team = null, idx = 0, msg = "";
+  let nflWarnOff = false;
   let anchor = null;      // "follow" mode: {week, start} = week of the first what-if win/loss, and the team you were viewing then
   const sched = () => (NFL_SCHEDULES[team] || []).slice().sort((a, b) => a.week - b.week);
 
@@ -2477,7 +2737,9 @@ function wireNFL(){
       const left = neutral ? T : away, right = neutral ? O : home;          // away @ home; neutral site: selected team first
       body = `<div class="nfl-vs">${side(left, right, neutral ? null : "away")}<div class="nfl-at">${neutral ? "vs" : "@"}</div>${side(right, left, neutral ? null : "home")}</div>`
         + `<div class="nfl-sub">${dateText(dt)}${neutral ? " &middot; Neutral site" : ""}</div>`
-        + nflCoDetail(left.abbr, right.abbr, neutral ? null : "away", dt) + nflCoDetail(right.abbr, left.abbr, neutral ? null : "home", dt);
+        + (sbRematch(left.abbr, right.abbr).length ? `<div class="nfl-sub">🏆 ${sbRematch(left.abbr, right.abbr).join(", ")} rematch</div>` : "")
+      + nflNotesHTML([left.abbr, right.abbr], g.week)
+      + nflCoDetail(left.abbr, right.abbr, neutral ? null : "away", dt) + nflCoDetail(right.abbr, left.abbr, neutral ? null : "home", dt);
       // result buttons: tap to try a result (what-if); tap the same one again to clear it
       const w = winnerOf(team, g), hyp = gKey(g.week, team, g.opp) in NFLR.draft;
       const b = (val, label) => `<button type="button" class="rbtn${w === val ? " on" : ""}${w === val && hyp ? " hyp" : ""}" data-w="${val}">${label}</button>`;
@@ -2490,10 +2752,10 @@ function wireNFL(){
     const note = nd ? `<div class="nfl-sub nfl-hyp">What-if: ${nd} unsaved. Tap Save (top right) to keep, Reset to undo.${fol}</div>` : (msg ? `<div class="nfl-sub">${msg}</div>` : "");
     out.innerHTML = `<div class="nfl-top">
       <div class="stp-g"><button type="button" class="nstp" data-n="-1" aria-label="Previous week">&lt;</button><span>Week ${g.week}${tag}</span><button type="button" class="nstp" data-n="1" aria-label="Next week">&gt;</button></div>
-      <div class="nfl-act"><button type="button" class="nreset" ${nd || anchor ? "" : "disabled"}>Reset</button><button type="button" class="nsave" ${nd ? "" : "disabled"}>Save${nd ? " (" + nd + ")" : ""}</button></div></div>` + body + resBtns + league + note;
+      <div class="nfl-act"><button type="button" class="nreset" ${nd || anchor ? "" : "disabled"}>Reset</button><button type="button" class="nsave" ${nd ? "" : "disabled"}>Save${nd ? " (" + nd + ")" : ""}</button></div></div>` + (nflWarnOff ? "" : nflWarnHTML()) + body + resBtns + league + note;
     setDateInfo(dt);
     const dosEl = document.getElementById("nfldos");
-    if (dosEl) dosEl.textContent = dosHTML(NFL_OPEN, NFL_CROWN, `${dt.y}-${String(dt.m).padStart(2,"0")}-${String(dt.d).padStart(2,"0")}`) + ` · Day ${dayOfYear(dt.y, dt.m, dt.d)} of ${dt.y}`;
+    if (dosEl) dosEl.textContent = NFL_SEASON + " · " + dosHTML(NFL_OPEN, NFL_CROWN, `${dt.y}-${String(dt.m).padStart(2,"0")}-${String(dt.d).padStart(2,"0")}`) + ` · Day ${dayOfYear(dt.y, dt.m, dt.d)} of ${dt.y}`;
   }
   window._nflDraw = draw;
 
@@ -2519,6 +2781,17 @@ function wireNFL(){
       if (v === null) return; if (v.trim()) NFLBK[k] = v.trim(); else delete NFLBK[k];
       try { localStorage.setItem("nflBackupV1", JSON.stringify(NFLBK)); } catch(err){}
       draw(); return; }
+    if (e.target.closest(".nfl-wok")){ nflWarnOff = true; draw(); return; }
+    if (e.target.closest(".nfl-wlater")){ nflLater = 2; draw(); return; }
+    const jp = e.target.closest(".nfl-jump");
+    if (jp){ pick(jp.dataset.t); idx = sched().findIndex(x => x.week === +jp.dataset.w); draw(); return; }
+    if (e.target.closest(".nfl-nadd")){ const g = sched()[idx]; if (!g || g.bye) return;
+      const x = prompt("Note text:"); if (!x || !x.trim()) return;
+      const tm = (prompt(`Which team? ${team} or ${g.opp}`, team) || team).toUpperCase().trim();
+      const n = +(prompt("Show for how many games? (1-3)", "1") || 1);
+      NFLN.push({t: tm, a: g.week, b: g.week + Math.max(0, Math.min(2, n - 1)), x: x.trim()}); nflNSave(); draw(); return; }
+    const nde = e.target.closest(".nfl-ndel");
+    if (nde){ if (confirm("Delete this note?")){ NFLN.splice(+nde.dataset.i, 1); nflNSave(); draw(); } return; }
     const co = e.target.closest(".nfl-co");
     if (co){ const k = co.dataset.co; if (nflOpen[k]) delete nflOpen[k]; else nflOpen[k] = 1; draw(); return; }
     const r = e.target.closest(".rbtn");
@@ -2533,7 +2806,7 @@ function wireNFL(){
       msg = ""; draw(); return;
     }
     if (e.target.closest(".nsave")){                     // keep every what-if result
-      Object.assign(NFLR.saved, NFLR.draft); NFLR.draft = {}; anchor = null;
+      Object.assign(NFLR.saved, NFLR.draft); NFLR.draft = {}; anchor = null; nflWarnOff = false; if (nflLater > 0) nflLater--;
       try { localStorage.setItem("nflResultsV1", JSON.stringify(NFLR.saved)); msg = "Saved."; } catch (err) { msg = "Could not save in this browser (results show until you reload)."; }
       draw(); return;
     }
@@ -4275,15 +4548,16 @@ function nbaGrid2(v, venue, po){                // venue row first, playoffs col
 function nbaDetail(g, team){
   const c = NBA_COACHES[team], opp = g.home === team ? g.away : g.home, venue = g.home === team ? "home" : "away";
   const [y, m, d] = g.date.split("-").map(Number), wd = NBA_WD[new Date(y, m-1, d).getDay()];
-  const ctx = {doy: dayOfYear(y, m, d), dos: Math.round((Date.UTC(y, m-1, d) - Date.UTC(2026, 9, 20)) / 864e5), state: TEAM_ST[g.home], team, opp};
+  const ctx = {doy: dayOfYear(y, m, d), dos: Math.round((Date.UTC(y, m-1, d) - Date.UTC(2026, 9, 20)) / 864e5), state: TEAM_ST[g.home], team, opp, lg: "nba", thu: new Date(y, m-1, d).getDay() === 4};
   const last = c.name.split(" ").slice(1).join(" "), L = [];
   if (FILT.season){
     const s = nbaTeamSeason(team, g.date);
     L.push(recLine(`${nbaAb(team)} season`, [s.w, s.l, s.hw, s.hl, null, null, null, null], venue, ctx));
     L.push(recLine(`This season vs ${nbaAb(opp)}`, nbaSeason(c, opp), venue, ctx));
     if (FILT.wd){ const k = wd + (venue === "home" ? "H" : "A"), r = s.wd[k] || [0,0], o = s.wd[wd + (venue === "home" ? "A" : "H")] || [0,0];
-      L.push(recLine(`${nbaAb(team)} on ${wd} ${venue === "home" ? "🏠" : "✈️"}`, [r[0], r[1], null, null, null, null, null, null], null, ctx));
-      L.push(`<div class="fl"><small>${wd} other venue ${o[0]}-${o[1]} · days +${s.plus}/−${s.minus}</small></div>`); }
+      const ic = venue === "home" ? "🏠" : "✈️", tw = r[0] + o[0], tl = r[1] + o[1];
+      L.push(tw + tl ? `<div class="fl"><span>On ${wd}</span> <b>${tw}-${tl}</b> (${ic} ${r[0] + r[1] ? r[0] + "-" + r[1] : "1st"})</div>` : `<div class="fl"><span>On ${wd}</span> <b>1st ${wd} game</b></div>`);
+      L.push(`<div class="fl"><small>Days: +${s.plus} / −${s.minus}</small></div>`); }
   }
   if (FILT.team) L.push(recLine(`${last} with ${nbaAb(team)} vs ${nbaAb(opp)}`, nbaBlock(c, c.cur, opp), venue, ctx));
   if (FILT.team && FILT.venue) L.push(nbaVenueLine(c, c.cur, venue));
@@ -4359,22 +4633,51 @@ function tgtHits(label, w, l, ctx){                // can one more W or L line t
   for (const [nw, nl, r] of [[w + 1, l, "win"], [w, l + 1, "loss"]]){
     const keys = [[nw, "W" + nw], [nl, "L" + nl], [+("" + nw + nl), nw + "-" + nl], [nw + nl, "game " + (nw + nl)]];
     for (const [v, how] of keys) for (const [tv, tn] of T) if (v === tv) out.push(`🎯 A ${r} makes ${label} ${nw}-${nl} (${how} = ${tn})`);
+    const SM = ctx.lg === "nba" ? TEAM_ST : TEAM_ST_NFL, g = nw + nl;     // state clue: meeting # = either team's state #
+    for (const t of [ctx.team, ctx.opp]){ const st = SM[t], n = STATE_NO[st];
+      if (n && g === n) out.push(`🗺️ State clue: ${g}th meeting/game, ${st} = ${n}th state${st === "UT" || st === "OK" ? " (" + st + " is " + n + ")" : ""}`); }
+    for (const [nm, bm, bdd] of (ctx.bd || [])){          // birthday clue: 5/8 -> 5-8, 58th
+      const md = +("" + bm + bdd), how = nw === bm && nl === bdd ? nw + "-" + nl : nw === md ? "W" + nw : nl === md ? "L" + nl : g === md ? "game " + g : "";
+      if (how) out.push(`🎂 Bday clue: a ${r} makes ${label} ${nw}-${nl} (${how} · ${nm} ${bm}/${bdd})`); }
+    for (const [v, who] of (ctx.cx || [])) for (const [x, k] of [[nw, "W"], [nl, "L"], [g, "game "]])
+      if (x === v) out.push(`🔗 Cross clue: a ${r} makes ${label} ${nw}-${nl} (${k}${x} = ${who})`);
+    for (const n of (ctx.sb || [])){                     // SB rematch clue
+      const how = nw === n ? "W" + n : nl === n ? "L" + n : g === n ? "game " + n : +("" + nw + nl) === n ? nw + "-" + nl : "";
+      if (how) out.push(`🏆 SB ${n} clue: a ${r} makes ${label} ${nw}-${nl} (${how})`); }
+    const sf = ctx.opp === "SF" || ctx.team === "SF" ? " · vs 49ers today!" : (ctx.lg === "nfl" && (NFL_SCHEDULES[ctx.team] || []).some(x => x.opp === "SF") ? " · 49ers on schedule" : "");
+    for (const [v, k] of [[nw, "W"], [nl, "L"], [g, "game "]]) if (v >= 49 && (v % 100 === 49 || /^\d*40+9$/.test("" + v))) out.push(`4️⃣9️⃣ a ${r} makes ${label} ${nw}-${nl} (${k}${v})${sf}`);
+    if (ctx.thu && (nw === 35 || nl === 35 || (nw === 3 && nl === 5) || g === 35)) out.push(`🟣 35 Thur: a ${r} makes ${label} ${nw}-${nl}`);
   }
-  return out;
+  return out.concat(lookAhead(label, w, l, ctx));
+}
+function lookAhead(label, w, l, ctx){              // 🔭 2-3 games away from a bday / cross / SB number
+  const T = [];
+  for (const [nm, bm, bd] of (ctx.bd || [])) T.push([+("" + bm + bd), nm + " " + bm + "/" + bd], [[bm, bd], nm + " bday " + bm + "-" + bd]);
+  for (const [v, who] of (ctx.cx || [])) T.push([v, who]);
+  for (const n of (ctx.sb || [])) T.push([n, "SB " + n]);
+  const out = [];
+  for (const k of [2, 3]) for (const [nw, nl, r] of [[w + k, l, k + " more W"], [w, l + k, k + " more L"]])
+    for (const [t, who] of T){
+      const hit = Array.isArray(t) ? (nw === t[0] && nl === t[1]) : (nw === t || nl === t);
+      if (hit) out.push(`🔭 ${r}: ${label} ${nw}-${nl} (${who})`); }
+  return out.slice(0, 3);
 }
 function recLine(label, v, venue, ctx){            // v = [W,L,hW,hL,pW,pL,phW,phL]
   const N = x => x === null || x === undefined, R = (a, b) => (N(a) || N(b)) ? "—" : a + "-" + b;
   const home = venue === "home", ic = home ? "🏠" : "✈️";
-  let s = `<div class="fl"><span>${label}</span> <b>${R(v[0], v[1])}</b>`, vw = null, vl = null;
-  if (FILT.venue && venue && !N(v[2])){ vw = home ? v[2] : v[0] - v[2]; vl = home ? v[3] : v[1] - v[3]; s += ` · ${ic}${R(vw, vl)}`; }
-  if (FILT.other && venue && !N(v[2])){ const oi = home ? "✈️" : "🏠";
-    s += ` · <small>${oi}${home ? R(v[0] - v[2], v[1] - v[3]) : R(v[2], v[3])}</small>`; }
-  if (FILT.po && !N(v[4])){
-    s += ` · <small>with playoffs</small> ${R(v[0] + v[4], v[1] + v[5])}`;
-    if (FILT.venue && venue && !N(v[2]) && !N(v[6])) s += ` ${ic}${home ? R(v[2] + v[6], v[3] + v[7]) : R(v[0] + v[4] - v[2] - v[6], v[1] + v[5] - v[3] - v[7])}`;
+  const z = !N(v[0]) && v[0] + v[1] === 0;
+  let s = `<div class="fl"><span>${label}</span> <b>${z ? "1st meeting" : R(v[0], v[1])}</b>`, vw = null, vl = null;
+  if (!z && FILT.venue && venue && !N(v[2])){ vw = home ? v[2] : v[0] - v[2]; vl = home ? v[3] : v[1] - v[3];
+    if (vw + vl !== v[0] + v[1]) s += ` (${ic} ${R(vw, vl)})`; }
+  if (!z && FILT.other && venue && !N(v[2])){ const oi = home ? "✈️" : "🏠";
+    s += ` <small>· ${oi} ${home ? R(v[0] - v[2], v[1] - v[3]) : R(v[2], v[3])}</small>`; }
+  if (FILT.po && !N(v[4]) && v[4] + v[5] > 0){
+    s += ` · <small>w/ playoffs</small> ${R(v[0] + v[4], v[1] + v[5])}`;
+    if (FILT.venue && venue && !N(v[2]) && !N(v[6])) s += ` (${ic} ${home ? R(v[2] + v[6], v[3] + v[7]) : R(v[0] + v[4] - v[2] - v[6], v[1] + v[5] - v[3] - v[7])})`;
   }
   s += `</div>`;
-  const hits = [...tgtHits(label, v[0], v[1], ctx), ...(vw === null ? [] : tgtHits(label + " " + ic, vw, vl, ctx))];
+  const poH = FILT.po && !N(v[4]) && v[4] + v[5] > 0 ? tgtHits(label + " w/ playoffs", v[0] + v[4], v[1] + v[5], ctx) : [];
+  const hits = [...poH, ...tgtHits(label, v[0], v[1], ctx), ...(vw === null ? [] : tgtHits(label + " " + ic, vw, vl, ctx))];
   return s + hits.map(h => `<div class="fl tg">${h}</div>`).join("");
 }
 
