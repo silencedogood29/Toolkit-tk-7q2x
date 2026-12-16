@@ -75,6 +75,7 @@ button{font:inherit;cursor:pointer}
 .pl-row{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.pl-b{margin:0;padding:4px 10px;font-size:.85rem;font-weight:700}.pl-b.on{background:var(--gold);color:#000}
 .nfl-dayhd{margin:18px 0 2px;padding:6px 10px;border-left:6px solid #3fa7ff;background:#14263a;border-radius:6px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:.9rem}
 .tmstp{background:none;border:none;color:var(--gold);font-size:1.3rem;padding:0 6px}
+.nba-stk{display:flex!important;flex-direction:column;align-items:stretch;gap:4px;text-align:left}.nba-l1{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.nba-l2{display:flex;align-items:center;gap:6px;padding-left:30px;color:var(--muted,#cbb)}.nba-l2 b{color:var(--gold)}.nba-l2 .nba-ch{margin-left:auto}.nba-ic{font-size:1.1rem}
 .nfl-slot{margin:16px 0 4px;font-size:1rem;color:var(--gold);border-bottom:1px solid var(--gold)}
 .nfl-dg{margin:10px 0;padding:8px}.nfl-open,.nday{margin-top:6px;padding:3px 10px;border-radius:8px;border:1px solid var(--gold);background:transparent;color:var(--gold)}
 .nfl-warn{margin:8px 0;padding:8px 10px;border:2px solid #ff7a1a;border-radius:10px;background:#3a1a08;color:#ffd2b0;font-size:.88rem}
@@ -234,7 +235,7 @@ td:last-child{word-break:break-all;font-variant-numeric:tabular-nums}
 .nba-blk:first-child{margin-top:0}
 .nba-note{font-size:.7rem;color:var(--muted);margin-top:5px}
 .nba-g .nfl-res{margin-top:8px}
-.nba-side+.nba-side,.nba-det+.nba-side{margin-top:6mm}
+.nba-side+.nba-side,.nba-det+.nba-side{margin-top:6px}
 .nba-who{font-size:.9rem;font-weight:700;color:var(--gold);margin-bottom:6px}
 .nba-po{display:block;text-align:right;font-size:.72rem;color:var(--muted)}
 .nba-all{margin-top:8px;padding-top:6px;border-top:1px solid var(--line);font-size:.85rem;color:var(--muted)}
@@ -4882,14 +4883,14 @@ function nbaSideHTML(g, team){
   const key = g.id + "|" + team, open = !!nbaOpen[key], home = g.home === team;
   const s = nbaTeamSeason(team, g.date), ic = home ? "🏠" : "✈️";
   const vr = home ? nbaRec(s.hw, s.hl) : nbaRec(s.aw, s.al);
-  const head = `<span class="nba-tm">${tBadge(team, "nba", nbaAb(team))}</span>${nbaFlags(g, team)}` +
-    `<span class="nba-ss">${nbaRec(s.w, s.l)} <small>${ic}${vr}</small></span>`;
+  const head = `<span class="nba-l1"><span class="nba-ic">${ic}</span><span class="nba-tm">${tBadge(team, "nba", nbaAb(team))}</span>${nbaFlags(g, team)}` +
+    `<span class="nba-ss">${nbaRec(s.w, s.l)} <small>(${ic} ${vr})</small></span></span>`;
   if (!c) return `<div class="nba-side">${head}<span class="nba-co">Coach data coming</span></div>`;
   const v = nbaBlock(c, c.cur, opp), N = x => x === null || x === undefined;
-  const cv = N(v[2]) ? "" : ` <small>${ic}${home ? nbaRec(v[2], v[3]) : nbaRec(v[0]-v[2], v[1]-v[3])}</small>`;
-  return `<button type="button" class="nba-side${open ? " open" : ""}" data-g="${g.id}" data-t="${team}">${head}` +
-    `<span class="nba-r">vs ${tBadge(opp, "nba", nbaAb(opp))} <b>${nbaRec(v[0], v[1])}</b>${cv}</span>` +
-    `<span class="nba-ch">${open ? "▾" : "›"}</span></button>` + (open ? nbaDetail(g, team) : "");
+  const cv = N(v[2]) ? "" : ` <small>(${ic} ${home ? nbaRec(v[2], v[3]) : nbaRec(v[0]-v[2], v[1]-v[3])})</small>`;
+  const last = (c.name || "Coach").split(" ").pop();
+  return `<button type="button" class="nba-side nba-stk${open ? " open" : ""}" data-g="${g.id}" data-t="${team}">${head}` +
+    `<span class="nba-l2">${last} vs ${nbaAb(opp)} <b>${nbaRec(v[0], v[1])}</b>${cv}<span class="nba-ch">${open ? "▾" : "›"}</span></span></button>` + (open ? nbaDetail(g, team) : "");
 }
 function nbaRenderSlate(){
   const el = document.getElementById("nbaslate"); if (!el) return;
