@@ -5013,7 +5013,13 @@ numInput.focus();
     const blob = new Blob([JSON.stringify(out, null, 1)], {type: "application/json"});
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
     a.download = `toolkit-backup-${stamp()}.json`; document.body.appendChild(a); a.click(); a.remove();
-    msg(`Exported ${Object.keys(data).length} saved items. Keep that file somewhere safe (Drive, email to yourself).`);
+    const P = k => { try { return JSON.parse(data[k] || "null"); } catch(e){ return null; } }, L = [];
+    const nr = P("nflResultsV1"); if (nr) L.push(`${Object.keys(nr).length} NFL results`);
+    const nn = P("nflNotesV1"); if (nn) L.push(`${nn.length} NFL notes`);
+    const nb = P(typeof NBA_KEY === "string" ? NBA_KEY : "nbaLog1");
+    if (nb){ if (nb.log) L.push(`${Object.keys(nb.log).length} NBA results`); if (nb.notes) L.push(`${nb.notes.length} NBA notes`); }
+    const bk = P("nflBackupV1"); if (bk) L.push(`${Object.keys(bk).length} backup QBs`);
+    msg(`Exported ${Object.keys(data).length} storage groups: ${L.join(", ") || "settings"}. Keep that file somewhere safe (Drive, email to yourself).`);
   };
   const f = document.getElementById("bkfile");
   document.getElementById("bkimp").onclick = () => f.click();
