@@ -278,6 +278,12 @@ td:last-child{word-break:break-all;font-variant-numeric:tabular-nums}
     <button class="tab" data-id="winpct">Win Percentage</button>
   </div>
   <main id="view"></main>
+  <div class="card tool" id="bkcard"><h3>💾 Backup</h3>
+    <div class="nfl-sub">Saves your results, what-ifs, notes, backup QBs and settings to one file. Restore it on any copy of this app.</div>
+    <div class="pl-row"><button type="button" class="nsave" id="bkexp">Export backup</button>
+    <button type="button" class="nreset" id="bkimp">Import backup</button>
+    <input type="file" id="bkfile" accept=".json,application/json" hidden></div>
+    <div class="nfl-sub" id="bkmsg"></div></div>
 </div>
 
 <script>
@@ -4993,6 +4999,35 @@ numInput.addEventListener("input", () => {
 
 show("numprops");
 numInput.focus();
+</script>
+<script>
+// ===== Backup: export / import everything this app keeps in localStorage =====
+(function(){
+  const msg = t => { const m = document.getElementById("bkmsg"); if (m) m.textContent = t; };
+  const stamp = () => { const d = new Date(), p = n => String(n).padStart(2, "0");
+    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}`; };
+  document.getElementById("bkexp").onclick = () => {
+    const data = {};
+    for (let i = 0; i < localStorage.length; i++){ const k = localStorage.key(i); data[k] = localStorage.getItem(k); }
+    const out = {app: "toolkit", made: new Date().toISOString(), from: location.host, keys: data};
+    const blob = new Blob([JSON.stringify(out, null, 1)], {type: "application/json"});
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
+    a.download = `toolkit-backup-${stamp()}.json`; document.body.appendChild(a); a.click(); a.remove();
+    msg(`Exported ${Object.keys(data).length} saved items. Keep that file somewhere safe (Drive, email to yourself).`);
+  };
+  const f = document.getElementById("bkfile");
+  document.getElementById("bkimp").onclick = () => f.click();
+  f.onchange = () => { const file = f.files[0]; if (!file) return;
+    const r = new FileReader();
+    r.onload = () => { let j; try { j = JSON.parse(r.result); } catch(e){ msg("That file isn't a backup."); return; }
+      if (!j || j.app !== "toolkit" || !j.keys){ msg("That file isn't a toolkit backup."); return; }
+      const n = Object.keys(j.keys).length;
+      if (!confirm(`Restore ${n} saved items from ${j.made.slice(0, 10)}? This replaces what's saved here now.`)) return;
+      for (const [k, v] of Object.entries(j.keys)) localStorage.setItem(k, v);
+      msg(`Restored ${n} items. Reloading...`); setTimeout(() => location.reload(), 800); };
+    r.readAsText(file); f.value = ""; };
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch(e){}
+})();
 </script>
 </body>
 </html>
